@@ -11,6 +11,7 @@
 #include <linux/mfd/sm5714.h>
 #include <linux/module.h>
 #include <linux/platform_device.h>
+#include <linux/slab.h>
 #include <linux/power_supply.h>
 #include <linux/regmap.h>
 
