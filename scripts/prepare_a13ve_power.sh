@@ -70,7 +70,7 @@ fg = """\nconfig BATTERY_SM5714
 \t  with an MFD-created dummy client at address 0x71.
 \n"""
 insert_before(
-    "drivers/power/supply/Kconfig", "\\nendif # POWER_SUPPLY",
+    "drivers/power/supply/Kconfig", "endif # POWER_SUPPLY",
     fg, "config BATTERY_SM5714")
 append_once("drivers/power/supply/Makefile",
             "obj-$(CONFIG_BATTERY_SM5714) += sm5714_fuel_gauge.o")
