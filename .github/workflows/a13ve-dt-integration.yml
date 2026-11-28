@@ -68,6 +68,157 @@ jobs:
         run: |
           python3 scripts/audit_a13ve_power_sources.py
 
+      - name: Integrate SM5714 fuel gauge with Linux 6.18 Kconfig and Kbuild
+        run: |
+          bash scripts/prepare_a13ve_power.sh "$GITHUB_WORKSPACE/linux"
+          grep -q '^config BATTERY_SM5714
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex gcc-aarch64-linux-gnu device-tree-compiler libssl-dev libelf-dev dwarves zip unzip
+
+      - name: Apply A13VE DT integration scaffold
+        run: |
+          set -euxo pipefail
+          git -C linux apply --check "$GITHUB_WORKSPACE/patches/0001-arm64-dts-mediatek-add-samsung-a13ve-board.patch"
+          git -C linux apply "$GITHUB_WORKSPACE/patches/0001-arm64-dts-mediatek-add-samsung-a13ve-board.patch"
+          # Ensure the DTB target is registered even if upstream Makefile
+          # context changes and git-apply only accepts the new DTS hunk.
+          if ! grep -q 'mt6768-samsung-a13ve.dtb' linux/arch/arm64/boot/dts/mediatek/Makefile; then
+            printf '\ndtb-$(CONFIG_ARCH_MEDIATEK) += mt6768-samsung-a13ve.dtb\n' \
+              >> linux/arch/arm64/boot/dts/mediatek/Makefile
+          fi
+          grep -q 'mt6768-samsung-a13ve.dtb' linux/arch/arm64/boot/dts/mediatek/Makefile
+          # Some patch parsers may apply the Makefile hunk but skip a
+          # new-file hunk without an index header. Materialize the exact
+          # conservative DTS here as a deterministic fallback.
+          if [ ! -s linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dts ]; then
+            cat > linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dts <<'DTS'
+          // SPDX-License-Identifier: GPL-2.0-only
+          /*
+           * Samsung Galaxy A13 4G (SM-A137F), MT6768
+           * Initial upstream bring-up skeleton; NOT bootable.
+           * Memory, reserved-memory, bootloader handoff and peripherals
+           * remain intentionally omitted pending verified device evidence.
+           */
+          /dts-v1/;
+          #include "mt6768.dtsi"
+          / {
+            model = "Samsung Galaxy A13 4G (SM-A137F)";
+            compatible = "samsung,a13ve", "mediatek,mt6768";
+            chosen { /* Preserve verified bootloader bootargs. */ };
+          };
+          DTS
+          fi
+          test -s linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dts
+
+      - name: Stage A13VE NT36672C panel candidate
+        run: |
+          bash scripts/prepare_a13ve_display.sh "$GITHUB_WORKSPACE/linux"
+
+      - name: Audit transferred A13VE NT36523 touchscreen source and Linux 6.18 port blockers
+        run: |
+          python3 scripts/audit_a13ve_driver_transfer.py
+
+      - name: Configure upstream MT6768 components and A13VE panel
+        run: |
+          set -euxo pipefail
+          CROSS_COMPILE=aarch64-linux-gnu- bash scripts/configure_a13ve_618.sh "$GITHUB_WORKSPACE/linux"
+
+      - name: Compile A13VE NT36672C panel object
+        working-directory: linux
+        run: |
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+
+      - name: Build exact A13VE DTB target
+        working-directory: linux
+        run: |
+          set -euxo pipefail
+          grep -q '^CONFIG_ARCH_MEDIATEK=y$' .config
+          grep -q 'mt6768-samsung-a13ve.dtb' arch/arm64/boot/dts/mediatek/Makefile
+          # Build DTBs through the top-level dtbs target. Passing the
+          # full arch/arm64/boot/dts/... path here is re-prefixed by the
+          # recursive Kbuild DT directory and produces a duplicated path.
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- dtbs
+          test -s arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+          dtc -I dtb -O dts arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb \
+            > /tmp/a13ve-built.dts
+          grep -q 'samsung,a13ve' /tmp/a13ve-built.dts
+          grep -q 'mediatek,mt6768' /tmp/a13ve-built.dts
+
+      - name: Build MT6768 Image and all configured modules
+        working-directory: linux
+        run: |
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image modules
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            modules_install INSTALL_MOD_PATH="$GITHUB_WORKSPACE/out/modules"
+
+      - name: Verify kernel, MT6768 components, modules and DTB
+        run: |
+          set -euxo pipefail
+          test -s linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          test -s linux/arch/arm64/boot/Image
+          test -s linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+          test -s linux/Module.symvers
+          grep -q '^CONFIG_ARCH_MEDIATEK=y$' linux/.config
+          grep -q '^CONFIG_COMMON_CLK_MT6768=y$' linux/.config
+          grep -q '^CONFIG_PINCTRL_MT6768=y$' linux/.config
+          grep -q '^CONFIG_MFD_MT6397=y$' linux/.config
+          grep -q '^CONFIG_REGULATOR_MT6358=y$' linux/.config
+          grep -q '^CONFIG_MTK_IOMMU=y$' linux/.config
+          grep -q '^CONFIG_MTK_SMI=y$' linux/.config
+          grep -q '^CONFIG_DRM_MEDIATEK=y$' linux/.config
+          grep -q '^CONFIG_DRM_PANEL_SAMSUNG_A13VE_NT36672C=y$' linux/.config
+          file linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          file linux/arch/arm64/boot/Image
+          file linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+          find out/modules -type f -name '*.ko' -print | sort > out/modules-list.txt
+          test -s out/modules-list.txt
+
+      - name: Validate AnyKernel3 packaging inputs (fail-closed artifact)
+        run: |
+          set -euxo pipefail
+          git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git AnyKernel3
+          test -s AnyKernel3/tools/ak3-core.sh
+          cp linux/arch/arm64/boot/Image AnyKernel3/Image
+          cp linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb AnyKernel3/mt6768-samsung-a13ve.dtb
+          mkdir -p AnyKernel3/modules
+          cp -a out/modules/lib/modules/. AnyKernel3/modules/
+          cat > AnyKernel3/anykernel.sh <<'AK3'
+          #!/sbin/sh
+          # Fail-closed CI artifact. No block device, slot or flash routine is
+          # defined until the SM-A137F boot layout is verified on hardware.
+          echo "A13VE Linux 6.18 CI validation artifact"
+          echo "This package is NOT flashable."
+          echo "Refusing installation: A13VE boot/DTS/hardware validation is pending."
+          exit 1
+          AK3
+          chmod 0755 AnyKernel3/anykernel.sh
+          cat > AnyKernel3/BUILD-MANIFEST.txt <<'MANIFEST'
+          device=Samsung Galaxy A13 SM-A137F / A13VE
+          soc=MediaTek MT6768
+          kernel=Linux 6.18 candidate
+          status=UNVALIDATED - DO NOT FLASH
+          note=The DTS is a bring-up skeleton, not a bootable device tree.
+          note=Installer intentionally aborts and does not write partitions.
+          MANIFEST
+          mkdir -p artifacts
+          (cd AnyKernel3 && zip -qr ../artifacts/A13VE-Linux-6.18-AnyKernel3-CI-UNVALIDATED.zip .)
+          unzip -t artifacts/A13VE-Linux-6.18-AnyKernel3-CI-UNVALIDATED.zip
+          unzip -l artifacts/A13VE-Linux-6.18-AnyKernel3-CI-UNVALIDATED.zip | grep -q 'Image'
+          unzip -l artifacts/A13VE-Linux-6.18-AnyKernel3-CI-UNVALIDATED.zip | grep -q 'anykernel.sh'
+          unzip -l artifacts/A13VE-Linux-6.18-AnyKernel3-CI-UNVALIDATED.zip | grep -q 'BUILD-MANIFEST.txt'
+
+      - name: Upload CI-only AnyKernel3 validation artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: A13VE-Linux-6.18-AnyKernel3-CI-UNVALIDATED
+          path: artifacts/A13VE-Linux-6.18-AnyKernel3-CI-UNVALIDATED.zip
+          if-no-files-found: error
+ linux/drivers/power/supply/Kconfig
+          grep -q 'CONFIG_BATTERY_SM5714' scripts/configure_a13ve_618.sh
+          grep -q 'CONFIG_BATTERY_SM5714' linux/drivers/power/supply/Makefile
+
       - name: Install kernel and DT build dependencies
         run: |
           sudo apt-get update
