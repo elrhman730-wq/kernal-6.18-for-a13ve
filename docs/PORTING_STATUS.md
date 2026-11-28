@@ -13,7 +13,7 @@
 | MT6358 source/reference staging | PASS | Vendor PMIC API sources, headers and DTS captured under `ports/linux-6.18/vendor/mt6358`; upstream MFD/regulator/RTC references staged separately |
 | MT6358 Linux 6.18 integration | UPSTREAM BASELINE SELECTED | Use native MFD_MT6397, REGULATOR_MT6358 and RTC_DRV_MT6397; A13VE PMIC-wrapper, IRQ and rail mapping pending; downstream API bundle is not built |
 | SM5714 source staging | PASS | MFD/IRQ, charger, fuel-gauge, MUIC, Kconfig/Makefiles and DTS fragments staged under `ports/linux-6.18/vendor/sm5714` |
-| SM5714 MFD/charger/MUIC/PD port | BLOCKED | Legacy charger/MFD IRQ/MUIC/AFC/PD stack remains Samsung-private and is not wired into Kbuild; only the separate read-only fuel-gauge function has a new 6.18 driver |
+| SM5714 MFD/charger/MUIC/PD port | AUDITED / PORT PENDING | MFD/charger/IRQ source-level audit added; confirmed three I2C function addresses and multi-bank IRQ layout. No Linux 6.18 MFD parent, IRQ domain or charger driver is implemented or wired into Kbuild; only the separate read-only FG driver exists |
 | A13VE power DTS audit | PASS (inventory only) | SM5714 MFD at I2C 0x49, IRQ AP/pio/7, USB-PD at 0x33 and fuel gauge enabled; charger node is explicitly disabled in the reference overlay; do not enable without battery-stack validation |\n| Driver/API dependency audit | IN PROGRESS | NT36672C panel candidate staged; NT36523 source transfer staged; KTZ8864/DSI and other subsystem ports remain incomplete |
 | Boot chain / image format audit | PENDING | Partition layout, header, cmdline, DTB/DTBO evidence |
 | A13VE defconfig port audit | PENDING | Reviewed 4.19-to-6.18 config mapping and required symbols |
@@ -27,7 +27,7 @@ Do not change a row to PASS based on source presence, compilation, or assumption
 
 ## Audit reports
 
-- [MT6358 / SM5714 Linux 6.18 port audit](MT6358_SM5714_LINUX_618_PORT_AUDIT.md)
+- [MT6358 / SM5714 Linux 6.18 port audit](MT6358_SM5714_LINUX_618_PORT_AUDIT.md)\n- [SM5714 MFD / charger / IRQ port audit](SM5714_MFD_CHARGER_IRQ_PORT_AUDIT.md)
 
 - [DTS and device-driver audit](DTS_DEVICE_DRIVER_AUDIT.md)
 - [A13VE reference audit](A13VE_REFERENCE_AUDIT.md)
