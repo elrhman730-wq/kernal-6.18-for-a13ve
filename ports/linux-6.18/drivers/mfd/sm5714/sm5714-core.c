@@ -387,6 +387,7 @@ static int sm5714_probe(struct i2c_client *client)
 				   sm->irq_domain);
 	if (ret) {
 		ret = dev_err_probe(dev, ret, "failed to register charger child\n");
+		devm_free_irq(dev, irq, sm);
 		goto err_domain;
 	}
 
