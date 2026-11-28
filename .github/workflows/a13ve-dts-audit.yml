@@ -52,4 +52,4 @@ jobs:
 
       - name: Validate DT bindings
         working-directory: kernel
-        run: make ARCH=arm64 LLVM=1 -j2 dtbs_check DT_SCHEMA_FILES=mediatek/mediatek,mt6768.yaml
+        run: make ARCH=arm64 LLVM=1 -j2 dtbs_check DT_SCHEMA_FILES=Documentation/devicetree/bindings/arm/mediatek.yaml
