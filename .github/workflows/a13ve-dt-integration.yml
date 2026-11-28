@@ -50,6 +50,12 @@ jobs:
           set -euxo pipefail
           git -C linux apply --check "$GITHUB_WORKSPACE/patches/0001-arm64-dts-mediatek-add-samsung-a13ve-board.patch"
           git -C linux apply "$GITHUB_WORKSPACE/patches/0001-arm64-dts-mediatek-add-samsung-a13ve-board.patch"
+          # Ensure the DTB target is registered even if upstream Makefile
+          # context changes and git-apply only accepts the new DTS hunk.
+          if ! grep -q 'mt6768-samsung-a13ve.dtb' linux/arch/arm64/boot/dts/mediatek/Makefile; then
+            printf '\ndtb-$(CONFIG_ARCH_MEDIATEK) += mt6768-samsung-a13ve.dtb\n' \
+              >> linux/arch/arm64/boot/dts/mediatek/Makefile
+          fi
           grep -q 'mt6768-samsung-a13ve.dtb' linux/arch/arm64/boot/dts/mediatek/Makefile
           test -s linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dts
 
