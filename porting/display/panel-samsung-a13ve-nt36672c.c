@@ -51,11 +51,11 @@ static int a13ve_nt36672c_write_seq(struct a13ve_nt36672c *ctx,
 		if (seq[i].cmd) {
 			ret = mipi_dsi_dcs_write_buffer(ctx->dsi, seq[i].cmd,
 							seq[i].len);
-			if (ret < 0) {
+			if (ret < 0 || ret != seq[i].len) {
 				dev_err(&ctx->dsi->dev,
 					"panel command %zu (0x%02x) failed: %zd\n",
 					i, seq[i].cmd[0], ret);
-				return ret;
+				return ret < 0 ? ret : -EIO;
 			}
 		}
 
@@ -99,7 +99,8 @@ static int a13ve_nt36672c_bias_write(struct a13ve_nt36672c *ctx,
 
 	for (i = 0; i < len; i += 3) {
 		if (table[i] == TYPE_DELAY) {
-			msleep(table[i + 1]);
+			usleep_range(table[i + 1] * USEC_PER_MSEC,
+				     (table[i + 1] + 1) * USEC_PER_MSEC);
 			continue;
 		}
 
@@ -145,12 +146,12 @@ static int a13ve_nt36672c_power_on(struct a13ve_nt36672c *ctx)
 
 	usleep_range(10000, 11000);
 
-	/* Vendor reset waveform: high, low, high; reset GPIO is active-low. */
-	gpiod_set_value_cansleep(ctx->reset_gpio, 0);
-	usleep_range(1000, 1500);
+	/* Vendor regulator sequence drives the active-high reset: 1, 0, 1. */
 	gpiod_set_value_cansleep(ctx->reset_gpio, 1);
-	usleep_range(3000, 3500);
+	usleep_range(1000, 1500);
 	gpiod_set_value_cansleep(ctx->reset_gpio, 0);
+	usleep_range(3000, 3500);
+	gpiod_set_value_cansleep(ctx->reset_gpio, 1);
 	usleep_range(10000, 11000);
 
 	return 0;
@@ -168,7 +169,7 @@ disable_vddi:
 static void a13ve_nt36672c_power_off(struct a13ve_nt36672c *ctx)
 {
 	msleep(70);
-	gpiod_set_value_cansleep(ctx->reset_gpio, 1);
+	gpiod_set_value_cansleep(ctx->reset_gpio, 0);
 
 	regulator_disable(ctx->vsn);
 	usleep_range(1000, 1500);
