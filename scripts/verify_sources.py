@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
-"""Verify source Makefiles from immutable/raw GitHub URLs without cloning huge trees."""
+"""Verify kernel versions from immutable upstream and A13VE source URLs."""
 import re
 import sys
 import urllib.request
 
 SOURCES = {
-    "mainline": (
+    "mainline-6.18": (
         "https://raw.githubusercontent.com/mt6768-mainline/linux/"
         "c75a6bdd2a48359f1f099e5dc26859a4e8a6613d/Makefile",
         (6, 18, 0),
     ),
-    "a13ve-reference": (
-        "https://raw.githubusercontent.com/SavedByLight-WIP/"
-        "android_kernel_samsung_a13ve_mt6768/a4a0eb7c1b6c84f614ac2671f1bb4da6828de6ad/kernel/Makefile",
-        (4, 19, 191),
+    "a13ve-reference-4.19.325": (
+        "https://raw.githubusercontent.com/AlfCraft07/"
+        "android_kernel_samsung_mt6768-k419/"
+        "27c5f42442b993197b3a52a1a549d245da68d8b0/Makefile",
+        (4, 19, 325),
     ),
 }
 
