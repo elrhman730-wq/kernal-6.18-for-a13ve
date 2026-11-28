@@ -167,8 +167,8 @@ disable_vddi:
 
 static void a13ve_nt36672c_power_off(struct a13ve_nt36672c *ctx)
 {
-	gpiod_set_value_cansleep(ctx->reset_gpio, 1);
 	msleep(70);
+	gpiod_set_value_cansleep(ctx->reset_gpio, 1);
 
 	regulator_disable(ctx->vsn);
 	usleep_range(1000, 1500);
