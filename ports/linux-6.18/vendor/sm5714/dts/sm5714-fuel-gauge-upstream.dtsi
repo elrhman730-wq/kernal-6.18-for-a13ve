@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * SM5714 fuel-gauge function on the secondary 7-bit I2C address.
+ *
+ * The Samsung 4.19 MFD source creates this secondary client internally
+ * (8-bit address 0xe2, 7-bit address 0x71). Keep this standalone node
+ * disabled until the legacy MFD dummy-client path is removed and the
+ * actual A13VE I2C3 topology is confirmed for the upstream board DTS.
+ */
+&i2c3 {
+	sm5714_fg: fuel-gauge@71 {
+		compatible = "siliconmitus,sm5714-fuelgauge";
+		reg = <0x71>;
+		status = "disabled";
+	};
+};
