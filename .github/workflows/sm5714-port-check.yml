@@ -1,0 +1,71 @@
+name: SM5714 Linux 6.18 port checks
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - bringup/linux-6.18-base
+    paths:
+      - 'ports/linux-6.18/drivers/mfd/sm5714/**'
+      - 'ports/linux-6.18/drivers/power/supply/sm5714_*.c'
+      - 'ports/linux-6.18/include/linux/mfd/sm5714.h'
+      - 'scripts/check_sm5714_port.py'
+      - '.github/workflows/sm5714-port-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  source-and-object-check:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout porting repository
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - name: Check staged driver integration invariants
+        run: python3 scripts/check_sm5714_port.py
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex gcc-aarch64-linux-gnu libssl-dev libelf-dev
+
+      - name: Fetch pinned Linux 6.18 source
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none https://github.com/mt6768-mainline/linux.git linux
+          git -C linux checkout --detach c75a6bdd2a48359f1f099e5dc26859a4e8a6613d
+          test "$(git -C linux rev-parse HEAD)" = c75a6bdd2a48359f1f099e5dc26859a4e8a6613d
+
+      - name: Integrate SM5714 MFD, charger and fuel-gauge sources
+        run: bash scripts/prepare_a13ve_power.sh "$GITHUB_WORKSPACE/linux"
+
+      - name: Configure minimum MT6768 build and SM5714 symbols
+        working-directory: linux
+        run: |
+          set -euxo pipefail
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- mt6768_defconfig
+          scripts/config --enable I2C --enable GPIOLIB --enable POWER_SUPPLY --enable IIO \
+            --enable MFD_SM5714 --enable CHARGER_SM5714 --enable BATTERY_SM5714
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
+          grep -q '^CONFIG_MFD_SM5714=y$' .config
+          grep -q '^CONFIG_CHARGER_SM5714=y$' .config
+          grep -q '^CONFIG_BATTERY_SM5714=y$' .config
+
+      - name: Compile SM5714 parent, charger and fuel-gauge objects
+        working-directory: linux
+        run: |
+          set -euxo pipefail
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            drivers/mfd/sm5714-core.o \
+            drivers/power/supply/sm5714_charger.o \
+            drivers/power/supply/sm5714_fuel_gauge.o
+
+      - name: Verify all three driver objects
+        run: |
+          set -euxo pipefail
+          test -s linux/drivers/mfd/sm5714-core.o
+          test -s linux/drivers/power/supply/sm5714_charger.o
+          test -s linux/drivers/power/supply/sm5714_fuel_gauge.o
