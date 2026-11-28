@@ -21,10 +21,13 @@
 #include <linux/of.h>
 #include <linux/regmap.h>
 #include <linux/slab.h>
+#include <linux/string.h>
 
 #include <linux/mfd/sm5714.h>
 
 #define SM5714_MUIC_ADDR              0x25
+#define SM5714_FG_ADDR                0x71
+#define SM5714_IRQSRC_FG              BIT(2)
 #define SM5714_REG_INT_SOURCE         0x00
 #define SM5714_IRQSRC_MUIC            BIT(0)
 #define SM5714_IRQSRC_CHG             BIT(1)
@@ -35,7 +38,9 @@
 #define SM5714_CHG_REG_INT1            0x01
 #define SM5714_CHG_REG_MASK1           0x07
 #define SM5714_NUM_IRQS                38
-#define SM5714_NUM_GROUPS              7
+#define SM5714_NUM_GROUPS              8
+#define SM5714_FG_REG_INT              0x02
+#define SM5714_FG_REG_INT_MASK         0x04
 
 enum sm5714_irq_group {
 	SM5714_MUIC_INT1,
@@ -45,6 +50,7 @@ enum sm5714_irq_group {
 	SM5714_CHG_INT3,
 	SM5714_CHG_INT4,
 	SM5714_CHG_INT5,
+	SM5714_FG_INT,
 };
 
 struct sm5714_irq_map {
@@ -90,18 +96,20 @@ static const struct sm5714_irq_map sm5714_irq_map[SM5714_NUM_IRQS] = {
 	[34] = { SM5714_CHG_INT5, BIT(6) },
 	[35] = { SM5714_CHG_INT5, BIT(1) },
 	[36] = { SM5714_CHG_INT5, BIT(0) },
-	/* 37 is the fuel-gauge low-voltage interrupt; kept unmapped to HW
-	 * while the legacy standalone FG client is being converted.
-	 */
+	[37] = { SM5714_FG_INT, BIT(0) },
 };
 
 static const u8 sm5714_mask_regs[SM5714_NUM_GROUPS] = {
-	0x03, 0x04, 0x07, 0x08, 0x09, 0x0a, 0x0b,
+	0x03, 0x04, 0x07, 0x08, 0x09, 0x0a, 0x0b, SM5714_FG_REG_INT_MASK,
 };
 
 static struct regmap *sm5714_group_regmap(struct sm5714 *sm, unsigned int group)
 {
-	return group < 2 ? sm->muic_regmap : sm->charger_regmap;
+	if (group < 2)
+		return sm->muic_regmap;
+	if (group == SM5714_FG_INT)
+		return sm->fg_regmap;
+	return sm->charger_regmap;
 }
 
 static void sm5714_irq_bus_lock(struct irq_data *data)
@@ -161,7 +169,7 @@ static int sm5714_irq_domain_map(struct irq_domain *domain, unsigned int virq,
 {
 	struct sm5714 *sm = domain->host_data;
 
-	if (hwirq >= 37)
+	if (hwirq >= SM5714_NUM_IRQS)
 		return -EINVAL;
 
 	irq_domain_set_info(domain, virq, hwirq, &sm5714_irq_chip, sm,
@@ -181,7 +189,7 @@ static irqreturn_t sm5714_irq_thread(int irq, void *data)
 	struct sm5714 *sm = data;
 	u8 status[SM5714_NUM_GROUPS] = { 0 };
 	unsigned int masks[SM5714_NUM_GROUPS];
-	unsigned int source, i;
+	unsigned int source, fg_status, i;
 	int ret;
 
 	ret = regmap_read(sm->charger_regmap, SM5714_REG_INT_SOURCE, &source);
@@ -202,11 +210,27 @@ static irqreturn_t sm5714_irq_thread(int irq, void *data)
 			return IRQ_NONE;
 	}
 
+	if (source & SM5714_IRQSRC_FG) {
+		mutex_lock(&sm->irq_lock);
+		ret = regmap_write(sm->fg_regmap, SM5714_FG_REG_INT_MASK,
+				   sm->irq_masks[SM5714_FG_INT] | BIT(7));
+		if (!ret)
+			ret = regmap_read(sm->fg_regmap, SM5714_FG_REG_INT,
+					  &fg_status);
+		if (regmap_write(sm->fg_regmap, SM5714_FG_REG_INT_MASK,
+				 sm->irq_masks[SM5714_FG_INT]) && !ret)
+			ret = -EIO;
+		mutex_unlock(&sm->irq_lock);
+		if (ret)
+			return IRQ_NONE;
+		status[SM5714_FG_INT] = fg_status & 0xff;
+	}
+
 	mutex_lock(&sm->irq_lock);
 	memcpy(masks, sm->irq_masks, sizeof(masks));
 	mutex_unlock(&sm->irq_lock);
 
-	for (i = 0; i < 37; i++) {
+	for (i = 0; i < SM5714_NUM_IRQS; i++) {
 		const struct sm5714_irq_map *map = &sm5714_irq_map[i];
 		unsigned int virq;
 
@@ -239,6 +263,13 @@ static const struct mfd_cell sm5714_cells[] = {
 	},
 };
 
+static const struct regmap_config sm5714_fg_regmap_config = {
+	.reg_bits = 8,
+	.val_bits = 16,
+	.val_format_endian = REGMAP_ENDIAN_LITTLE,
+	.max_register = 0x91,
+};
+
 static const struct regmap_config sm5714_regmap_config = {
 	.reg_bits = 8,
 	.val_bits = 8,
@@ -249,14 +280,15 @@ static int sm5714_probe(struct i2c_client *client)
 {
 	struct device *dev = &client->dev;
 	struct sm5714 *sm;
-	struct i2c_client *muic;
+	struct i2c_client *muic, *fg;
 	struct gpio_desc *irq_gpio;
 	unsigned int id;
 	unsigned int i;
 	int irq, ret;
 
 	if (!i2c_check_functionality(client->adapter, I2C_FUNC_SMBUS_BYTE_DATA |
-				     I2C_FUNC_SMBUS_I2C_BLOCK))
+				     I2C_FUNC_SMBUS_I2C_BLOCK | I2C_FUNC_SMBUS_READ_WORD_DATA |
+				     I2C_FUNC_SMBUS_WRITE_WORD_DATA))
 		return dev_err_probe(dev, -EOPNOTSUPP, "required SMBus operations unavailable\n");
 
 	sm = devm_kzalloc(dev, sizeof(*sm), GFP_KERNEL);
@@ -290,17 +322,32 @@ static int sm5714_probe(struct i2c_client *client)
 	if (id != 0x01)
 		return dev_err_probe(dev, -ENODEV, "unexpected MUIC ID 0x%x\n", id);
 
+	fg = devm_i2c_new_dummy_device(dev, client->adapter, SM5714_FG_ADDR);
+	if (IS_ERR(fg))
+		return dev_err_probe(dev, PTR_ERR(fg), "failed to create fuel-gauge client\n");
+
+	sm->fg_regmap = devm_regmap_init_i2c(fg, &sm5714_fg_regmap_config);
+	if (IS_ERR(sm->fg_regmap))
+		return dev_err_probe(dev, PTR_ERR(sm->fg_regmap),
+				     "failed to create fuel-gauge regmap\n");
+
+	ret = regmap_read(sm->fg_regmap, 0x00, &id);
+	if (ret)
+		return dev_err_probe(dev, ret, "failed to read fuel-gauge ID\n");
+	if (id > 0xff)
+		return dev_err_probe(dev, -ENODEV, "unexpected fuel-gauge ID 0x%x\n", id);
+
 	mutex_init(&sm->irq_lock);
 	/* Mask every child interrupt before publishing the IRQ domain. */
 	for (i = 0; i < SM5714_NUM_GROUPS; i++) {
-		sm->irq_masks[i] = 0xff;
+		sm->irq_masks[i] = (i == SM5714_FG_INT) ? 0xffff : 0xff;
 		ret = regmap_write(sm5714_group_regmap(sm, i),
-				   sm5714_mask_regs[i], 0xff);
+				   sm5714_mask_regs[i], sm->irq_masks[i]);
 		if (ret)
 			return dev_err_probe(dev, ret, "failed to mask IRQ group %u\n", i);
 	}
 
-	sm->irq_domain = irq_domain_add_linear(dev->of_node, 37,
+	sm->irq_domain = irq_domain_add_linear(dev->of_node, SM5714_NUM_IRQS,
 					       &sm5714_irq_domain_ops, sm);
 	if (!sm->irq_domain)
 		return dev_err_probe(dev, -ENOMEM, "failed to create IRQ domain\n");
