@@ -59,9 +59,7 @@ insert_before(
 append_once("drivers/power/supply/Makefile",
             "obj-$(CONFIG_CHARGER_SM5714) += sm5714_charger.o")
 
-kconfig = Path("drivers/power/supply/Kconfig")
-k = kconfig.read_text()
-fg = """config BATTERY_SM5714
+fg = """\nconfig BATTERY_SM5714
 \ttristate "Silicon Mitus SM5714 fuel gauge"
 \tdepends on I2C && IIO
 \tselect REGMAP_I2C
@@ -70,14 +68,10 @@ fg = """config BATTERY_SM5714
 \t  Exposes battery status, capacity, voltage, current and temperature.
 \t  The gauge is a separate I2C function; do not instantiate it together
 \t  with an MFD-created dummy client at address 0x71.
-
-"""
-if "config BATTERY_SM5714" not in k:
-    anchor = "config MACSMC_POWER"
-    if anchor not in k:
-        raise SystemExit("power-supply Kconfig insertion anchor missing")
-    k = k.replace(anchor, fg + anchor, 1)
-    kconfig.write_text(k)
+\n"""
+insert_before(
+    "drivers/power/supply/Kconfig", "\\nendif # POWER_SUPPLY",
+    fg, "config BATTERY_SM5714")
 append_once("drivers/power/supply/Makefile",
             "obj-$(CONFIG_BATTERY_SM5714) += sm5714_fuel_gauge.o")
 
