@@ -1,0 +1,48 @@
+name: A13VE 6.18 DT integration
+
+on:
+  push:
+    branches: [main, "bringup/**"]
+    paths:
+      - "patches/**"
+      - ".github/workflows/a13ve-dt-integration.yml"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apply-and-build-a13ve-dtb:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout porting repository
+        uses: actions/checkout@v4
+
+      - name: Install kernel and DT build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex gcc-aarch64-linux-gnu             device-tree-compiler libssl-dev libelf-dev dwarves
+
+      - name: Fetch exact Linux 6.18 baseline
+        run: |
+          git clone --filter=blob:none https://github.com/mt6768-mainline/linux.git kernel
+          git -C kernel checkout --detach c75a6bdd2a48359f1f099e5dc26859a4e8a6613d
+          test "$(git -C kernel describe --always --dirty)" = "c75a6bdd2a48359f1f099e5dc26859a4e8a6613d"
+
+      - name: Check and apply A13VE integration patch
+        run: |
+          git -C kernel apply --check "$GITHUB_WORKSPACE/patches/0001-arm64-dts-mediatek-add-samsung-a13ve-board.patch"
+          git -C kernel apply "$GITHUB_WORKSPACE/patches/0001-arm64-dts-mediatek-add-samsung-a13ve-board.patch"
+
+      - name: Build the exact A13VE DTB target
+        working-directory: kernel
+        run: |
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- defconfig
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+
+      - name: Verify output exists
+        run: |
+          test -s kernel/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+          file kernel/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
