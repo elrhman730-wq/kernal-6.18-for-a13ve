@@ -2,14 +2,14 @@
 
 **Audit type:** source-to-source static audit  
 **Target:** Linux 6.18.0, `mt6768-mainline/linux` @ `c75a6bdd2a48359f1f099e5dc26859a4e8a6613d`  
-**Reference:** Samsung/MediaTek A13VE kernel 4.19.191, `SavedByLight-WIP/android_kernel_samsung_a13ve_mt6768` @ `a4a0eb7c1b6c84f614ac2671f1bb4da6828de6ad`  
+**Reference:** Samsung/MediaTek A13VE kernel 4.19.325, `AlfCraft07/android_kernel_samsung_mt6768-k419` @ `27c5f42442b993197b3a52a1a549d245da68d8b0`  
 **Result:** source inventory completed; device-tree port and hardware compatibility remain blocked. This is not a bootable DTS.
 
 ## 1. Critical correction: the reference contains a real A13VE board tree
 
 The reference is not limited to a generic MT6768 DTS. It contains a Samsung A13VE-specific overlay set:
 
-- `kernel/arch/arm64/boot/dts/mediatek/a13ve/a13ve_eur_open_w00_r00.dts`
+- `arch/arm64/boot/dts/mediatek/a13ve/a13ve_eur_open_w00_r00.dts`
 - `kernel/arch/arm64/boot/dts/mediatek/a13ve/mt6769t.a13ve_eur_open.00.dtsi`
 - `kernel/arch/arm64/boot/dts/mediatek/a13ve/mt6769t-a13ve_common.dtsi`
 - `kernel/arch/arm64/boot/dts/mediatek/a13ve/mt6769t-a13ve_camera_00.dtsi`
@@ -21,7 +21,7 @@ The reference also has a separate `k69v1_64_titan_bengal_tiger_k419` board famil
 
 ## 2. Memory and reserved-memory — release blocker
 
-The generic downstream `kernel/arch/arm64/boot/dts/mediatek/mt6768.dts` declares RAM at `0x40000000` with size `0x3e605000` (about 0.97 GiB), and defines vendor carveouts for SSMR/CMA, modem/CCCI, SSPM, SCP, ION, CONNSYS, Wi-Fi and secure memory.
+The generic downstream `arch/arm64/boot/dts/mediatek/mt6768.dts` declares RAM at `0x40000000` with size `0x3e605000` (about 0.97 GiB), and defines vendor carveouts for SSMR/CMA, modem/CCCI, SSPM, SCP, ION, CONNSYS, Wi-Fi and secure memory.
 
 This is not safe to transplant into a 6.18 board DTS. The memory node is not a trustworthy description of the full physical RAM capacity without the LK/bootloader memory map and live DTB. The reserved regions also rely on vendor consumers and vendor-specific compatible strings. Recreating only the reserved nodes without their firmware/driver contract can cause memory corruption or silently remove memory from Linux.
 
