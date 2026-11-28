@@ -38,6 +38,20 @@ jobs:
           echo "c75a6bdd2a48359f1f099e5dc26859a4e8a6613d" > linux/.a13ve-source-commit
           test "$(cat linux/.a13ve-source-commit)" = "c75a6bdd2a48359f1f099e5dc26859a4e8a6613d"
 
+      - name: Transfer A13VE Novatek NT36523 SPI driver into Linux 6.18 tree
+        run: |
+          set -euxo pipefail
+          target="linux/drivers/input/touchscreen/novatek/nt36523_spi"
+          test ! -e "$target"
+          mkdir -p "$target"
+          cp -a ports/linux-6.18/drivers/input/touchscreen/novatek/nt36523_spi/. "$target/"
+          for file in nt36xxx.c nt36xxx.h nt36xxx_mem_map.h nt36xxx_fw_update.c nt36xxx_ext_proc.c nt36xxx_sec_fn.c Makefile Kconfig; do
+            test -s "$target/$file"
+            cmp "ports/linux-6.18/drivers/input/touchscreen/novatek/nt36523_spi/$file" "$target/$file"
+          done
+          echo "NT36523 vendor sources staged in Linux 6.18 tree; not enabled or compiled yet."
+          echo "Samsung sec_input/notifier/secure-touch APIs still require a dedicated 6.18 compatibility port."
+
       - name: Install kernel and DT build dependencies
         run: |
           sudo apt-get update
@@ -82,7 +96,7 @@ jobs:
         run: |
           bash scripts/prepare_a13ve_display.sh "$GITHUB_WORKSPACE/linux"
 
-      - name: Audit A13VE vendor touchscreen source and Linux 6.18 port blockers
+      - name: Audit transferred A13VE NT36523 touchscreen source and Linux 6.18 port blockers
         run: |
           python3 scripts/audit_a13ve_driver_transfer.py
 
