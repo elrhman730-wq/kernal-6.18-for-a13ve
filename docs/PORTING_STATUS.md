@@ -9,7 +9,7 @@
 | Pin exact A13VE source commit | PASS | `27c5f42442b993197b3a52a1a549d245da68d8b0` |
 | A13VE DTS/defconfig source inventory | PASS | A13VE board DTS and overlay fragments identified |\n| A13VE reference snapshot integrity | PASS | CI verified 8 pinned Git blob hashes byte-for-byte |
 | Live-device DTS / memory map validation | PENDING | Live FDT, DTBO selection, LK memory map |
-| Driver/API dependency audit | IN PROGRESS | Upstream SoC support and board-only vendor dependencies mapped; subsystem API porting pending |
+| Driver/API dependency audit | IN PROGRESS | Melfas MIP4 upstream reuse confirmed; panel/audio/camera/Wi-Fi and vendor API gaps mapped |
 | Boot chain / image format audit | PENDING | Partition layout, header, cmdline, DTB/DTBO evidence |
 | A13VE defconfig port audit | PENDING | Reviewed 4.19-to-6.18 config mapping and required symbols |
 | Device-tree port | BLOCKED | Requires live board/DTBO and memory evidence before authoring |
