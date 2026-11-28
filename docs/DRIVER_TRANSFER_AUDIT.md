@@ -1,6 +1,6 @@
 # Driver transfer audit — A13VE 4.19.325 → Linux 6.18.0
 
-**Scope:** static source comparison only. No driver has been copied from the vendor 4.19 tree in this pass. Prefer upstream 6.18 drivers whenever the exact hardware is supported; copy/port vendor code only when an upstream implementation is absent and licensing/dependencies are understood.
+**Scope:** source/API comparison plus first DRM panel port candidate. The A13VE NT36672C CSOT command table is preserved under `porting/display/` and adapted to the Linux 6.18 DRM/MIPI-DSI panel API. It is staged by CI rather than copied into the submodule working tree. Prefer upstream 6.18 drivers whenever exact hardware is supported; port vendor code only when upstream coverage is absent and licensing/dependencies are understood.
 
 Pinned inputs:
 - A13VE reference: `AlfCraft07/android_kernel_samsung_mt6768-k419` @ `27c5f42442b993197b3a52a1a549d245da68d8b0` (4.19.325).
@@ -47,7 +47,7 @@ The pinned 6.18 tree already has the MT6768 SoC DTSI and upstream support for MT
 
 | Subsystem | Current disposition | Reason |
 |---|---|---|
-| Panel / DSI | Audit required | Samsung vendor panel binding and variant-specific init/power sequences need upstream DRM/DSI adaptation. |
+| Panel / DSI | FIRST PORT CANDIDATE | NT36672C CSOT command table, brightness map, reset/supply order and KTZ8864 register sequence adapted into a DRM panel candidate; compile and DT integration pending. HX83112F BOE remains a separate unported variant. |
 | Cameras / ISP | Hold | Vendor sensor, ISP, EEPROM, calibration and userspace ABI stack is not a drop-in upstream V4L2 port. |
 | Wi-Fi / Bluetooth | Hold | Resolve CONSYS generation, 6768/6765 build-ID discrepancy, firmware and shared-memory contract first. |
 | Modem / CCCI | Hold | Vendor shared-memory and reserved-memory ABI; unsafe to transplant without bootloader map. |
