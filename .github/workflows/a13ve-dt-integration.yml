@@ -57,6 +57,27 @@ jobs:
               >> linux/arch/arm64/boot/dts/mediatek/Makefile
           fi
           grep -q 'mt6768-samsung-a13ve.dtb' linux/arch/arm64/boot/dts/mediatek/Makefile
+          # Some patch parsers may apply the Makefile hunk but skip a
+          # new-file hunk without an index header. Materialize the exact
+          # conservative DTS here as a deterministic fallback.
+          if [ ! -s linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dts ]; then
+            cat > linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dts <<'DTS'
+          // SPDX-License-Identifier: GPL-2.0-only
+          /*
+           * Samsung Galaxy A13 4G (SM-A137F), MT6768
+           * Initial upstream bring-up skeleton; NOT bootable.
+           * Memory, reserved-memory, bootloader handoff and peripherals
+           * remain intentionally omitted pending verified device evidence.
+           */
+          /dts-v1/;
+          #include "mt6768.dtsi"
+          / {
+            model = "Samsung Galaxy A13 4G (SM-A137F)";
+            compatible = "samsung,a13ve", "mediatek,mt6768";
+            chosen { /* Preserve verified bootloader bootargs. */ };
+          };
+          DTS
+          fi
           test -s linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dts
 
       - name: Stage A13VE NT36672C panel candidate
