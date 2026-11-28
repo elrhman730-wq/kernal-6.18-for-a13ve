@@ -8,10 +8,10 @@
   },
   "reference": {
     "repository": "SavedByLight-WIP/android_kernel_samsung_a13ve_mt6768",
-    "ref": "master",
+    "ref": "a4a0eb7c1b6c84f614ac2671f1bb4da6828de6ad",
     "subdirectory": "kernel",
     "version": "4.19.191",
-    "commit": null
+    "commit": "a4a0eb7c1b6c84f614ac2671f1bb4da6828de6ad"
   },
   "critical_gates": {
     "source_commit_pinned": "pending",
