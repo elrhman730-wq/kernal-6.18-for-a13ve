@@ -14,7 +14,7 @@
     "commit": "a4a0eb7c1b6c84f614ac2671f1bb4da6828de6ad"
   },
   "critical_gates": {
-    "source_commit_pinned": "pending",
+    "source_commit_pinned": "pass",
     "boot_chain_audit": "pending",
     "memory_reserved_regions_audit": "pending",
     "a13ve_device_tree_audit": "pending",
