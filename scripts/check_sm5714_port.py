@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""Fail-closed source integration checks for the staged SM5714 Linux 6.18 port."""
+from pathlib import Path
+import re
+import sys
+
+root = Path(__file__).resolve().parents[1]
+core = (root / "ports/linux-6.18/drivers/mfd/sm5714/sm5714-core.c").read_text()
+charger = (root / "ports/linux-6.18/drivers/power/supply/sm5714_charger.c").read_text()
+header = (root / "ports/linux-6.18/include/linux/mfd/sm5714.h").read_text()
+mfd_kconfig = (root / "ports/linux-6.18/drivers/mfd/Kconfig.sm5714").read_text()
+mfd_make = (root / "ports/linux-6.18/drivers/mfd/Makefile.sm5714").read_text()
+ps_kconfig = (root / "ports/linux-6.18/drivers/power/supply/Kconfig.sm5714").read_text()
+ps_make = (root / "ports/linux-6.18/drivers/power/supply/Makefile.sm5714").read_text()
+
+checks = {
+    "38 logical IRQs are declared": "#define SM5714_NUM_IRQS                38" in core,
+    "IRQ map contains every hwirq 0..37 exactly once": sorted(map(int, re.findall(r"^\s*\[(\d+)\]\s*=\s*\{", core, re.M))) == list(range(38)),
+    "nested IRQ dispatch requires an asserted status bit": "if (!(status[map->group] & map->mask) ||" in core,
+    "nested IRQ dispatch respects cached masks": "(masks[map->group] & map->mask))" in core,
+    "inverted IRQ status predicate is absent": "if ((status[map->group] & map->mask) ||" not in core,
+    "shared threaded parent IRQ is requested": "devm_request_threaded_irq(dev, irq, NULL, sm5714_irq_thread" in core,
+    "parent IRQ is active-low and oneshot": "IRQF_TRIGGER_LOW | IRQF_ONESHOT" in core,
+    "MFD charger child is registered": '"sm5714-charger"' in core and "mfd_add_devices(" in core,
+    "three I2C function regmaps are represented": all(x in core for x in ("charger_regmap", "muic_regmap", "fg_regmap")),
+    "charger power_supply child reports status": "devm_power_supply_register" in charger and "POWER_SUPPLY_PROP_STATUS" in charger,
+    "shared parent state exports all regmaps": all(x in header for x in ("charger_regmap", "muic_regmap", "fg_regmap")),
+    "MFD Kconfig symbol exists": "config MFD_SM5714" in mfd_kconfig,
+    "MFD object is wired to Kbuild": "obj-$(CONFIG_MFD_SM5714) += sm5714-core.o" in mfd_make,
+    "charger Kconfig symbol exists": "config CHARGER_SM5714" in ps_kconfig,
+    "charger object is wired to Kbuild": "obj-$(CONFIG_CHARGER_SM5714) += sm5714_charger.o" in ps_make,
+}
+failed = [name for name, ok in checks.items() if not ok]
+for name, ok in checks.items():
+    print(f"{'PASS' if ok else 'FAIL'}: {name}")
+print(f"RESULT: {len(checks)-len(failed)}/{len(checks)} source integration checks passed")
+if failed:
+    sys.exit(1)
