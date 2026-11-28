@@ -24,6 +24,8 @@
 
 #include "panel-samsung-a13ve-nt36672c-param.h"
 
+static void a13ve_nt36672c_panel_remove(void *data);
+
 struct a13ve_nt36672c {
 	struct drm_panel panel;
 	struct mipi_dsi_device *dsi;
