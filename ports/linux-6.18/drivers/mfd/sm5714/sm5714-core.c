@@ -235,7 +235,8 @@ static irqreturn_t sm5714_irq_thread(int irq, void *data)
 		const struct sm5714_irq_map *map = &sm5714_irq_map[i];
 		unsigned int virq;
 
-		if ((status[map->group] & map->mask) ||
+		/* Dispatch only asserted, currently-unmasked interrupt sources. */
+		if (!(status[map->group] & map->mask) ||
 		    (masks[map->group] & map->mask))
 			continue;
 
