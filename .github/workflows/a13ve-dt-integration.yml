@@ -1,15 +1,6 @@
 name: A13VE Linux 6.18 driver and DT integration
 
 on:
-  push:
-    branches: [main, "bringup/**"]
-    paths:
-      - "patches/**"
-      - "porting/**"
-      - "scripts/**"
-      - ".gitmodules"
-      - ".github/workflows/a13ve-dt-integration.yml"
-  pull_request:
   workflow_dispatch:
 
 concurrency:
@@ -21,6 +12,7 @@ permissions:
 
 jobs:
   build-a13ve-port-candidates:
+    if: ${{ false }} # Intentionally disabled until the complete A13VE driver port is ready.
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout porting repository
