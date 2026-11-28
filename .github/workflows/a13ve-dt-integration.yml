@@ -12,6 +12,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: a13ve-linux-618-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
