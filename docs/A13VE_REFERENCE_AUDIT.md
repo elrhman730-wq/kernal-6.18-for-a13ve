@@ -43,10 +43,16 @@ The inspected defconfig declares:
 - The memory node is fixed at base `0x40000000`, size `0x3e605000`
   (about 0.97 GiB). **Do not carry this value into a new DTB without proving
   the real RAM map and LK handoff.** It may be a conservative bring-up cap.
-- Reserved-memory declarations include SSMR/CMA, CCCI modem dump, SSPM,
-  SCP, ION carveout, CONNSYS and Wi-Fi pools, and optional secure-memory
+- Reserved-memory declarations include SSMR/CMA (256 MiB), CCCI modem dump,
+  SSPM, SCP, ION carveout, CONNSYS and Wi-Fi pools, and optional secure-memory
   regions. Every range, alignment, allocation window and no-map property
   must be reconciled against the A13VE bootloader's actual memory map.
+- The DTS has MT6358 PMIC/gauge nodes, eight I2C controllers, multiple SPI
+  controllers, eMMC/MSDC, CONNSYS, CSI receiver blocks, and a Mali Valhall
+  node. The inspected SoC DTS does not itself identify the actual camera
+  sensor modules, touchscreen controller, or Samsung panel as board-specific
+  devices; those must be recovered from the correct board-level data and
+  vendor configuration.
 - Chosen bootargs include `root=/dev/ram`, `vmalloc=400M`,
   `swiotlb=noforce`, and `firmware_class.path=/vendor/firmware`.
   The defconfig also sets a command line with `console=ttyMT3` and
@@ -87,9 +93,11 @@ Sensor models, EEPROM/calibration, CSI routing, ISP firmware, clocks,
 regulators, pinmux and media graph must be identified individually.
 
 The same caution applies to the vendor display/LCM/FB pipeline and the
-Mali Valhall vendor driver. Do not mark Panfrost or generic DRM as a
-replacement until the exact GPU, firmware and memory/IOMMU requirements
-are verified.
+Mali Valhall vendor driver. The DTS identifies the GPU with
+`compatible = "mediatek,mali", "arm,mali-valhall"` and uses a vendor
+`mt6768-gpufreq` node. Do not mark Panfrost or generic DRM as a replacement
+until the exact GPU revision, firmware and memory/IOMMU requirements are
+verified.
 
 ## Immediate actions
 
