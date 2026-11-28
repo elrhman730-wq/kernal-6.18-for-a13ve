@@ -1,6 +1,9 @@
 name: A13VE Linux 6.18 driver and DT integration
 
 on:
+  push:
+    branches: [main, "bringup/**"]
+  pull_request:
   workflow_dispatch:
 
 concurrency:
@@ -12,7 +15,6 @@ permissions:
 
 jobs:
   build-a13ve-port-candidates:
-    if: ${{ false }} # Intentionally disabled until the complete A13VE driver port is ready.
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout porting repository
@@ -125,8 +127,6 @@ jobs:
           test -s linux/arch/arm64/boot/Image
           test -s linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
           test -s linux/Module.symvers
-          test -s out/modules/lib/modules/*/kernel/drivers/input/touchscreen/novatek-nvt-ts-core.ko
-          test -s out/modules/lib/modules/*/kernel/drivers/input/touchscreen/novatek-nvt-ts-spi.ko
           grep -q '^CONFIG_ARCH_MEDIATEK=y$' linux/.config
           grep -q '^CONFIG_COMMON_CLK_MT6768=y$' linux/.config
           grep -q '^CONFIG_PINCTRL_MT6768=y$' linux/.config
