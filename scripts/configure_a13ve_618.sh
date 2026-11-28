@@ -31,7 +31,6 @@ scripts/config --enable ARCH_MEDIATEK \
   --enable MTK_IOMMU --enable MTK_SMI \
   --enable MTK_SOC_THERMAL --enable MTK_LVTS_THERMAL \
   --enable INPUT --enable INPUT_TOUCHSCREEN \
-  --module TOUCHSCREEN_NOVATEK_NVT_TS_SPI \
   --enable DRM --enable DRM_MIPI_DSI --enable DRM_MEDIATEK \
   --enable BACKLIGHT_CLASS_DEVICE \
   --enable DRM_PANEL_SAMSUNG_A13VE_NT36672C
@@ -58,6 +57,5 @@ for symbol in "${required[@]}"; do
   }
 done
 
-grep -q '^CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS_SPI=m$' .config
 echo "A13VE Linux 6.18 upstream MT6768 config applied and checked."
 echo "Note: generic upstream driver availability does not imply A13VE board compatibility."
