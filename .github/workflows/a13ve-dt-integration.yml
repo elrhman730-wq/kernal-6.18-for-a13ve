@@ -72,10 +72,9 @@ jobs:
       - name: Build conservative A13VE DTB skeleton
         working-directory: linux
         run: |
-          # Kbuild's top-level DTS Makefile recurses into mediatek/, so
-          # pass the subdirectory-relative target (not the full source path).
-          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
-            mediatek/mt6768-samsung-a13ve.dtb
+          # The arm64 DTS Kbuild recurses through its own source-relative
+          # paths; building dtbs avoids passing a duplicated target prefix.
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- dtbs
 
       - name: Verify build outputs
         run: |
