@@ -1,10 +1,13 @@
-name: A13VE 6.18 DT integration
+name: A13VE Linux 6.18 driver and DT integration
 
 on:
   push:
     branches: [main, "bringup/**"]
     paths:
       - "patches/**"
+      - "porting/**"
+      - "scripts/**"
+      - ".gitmodules"
       - ".github/workflows/a13ve-dt-integration.yml"
   pull_request:
   workflow_dispatch:
@@ -13,36 +16,57 @@ permissions:
   contents: read
 
 jobs:
-  apply-and-build-a13ve-dtb:
+  build-a13ve-port-candidates:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout porting repository
         uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - name: Checkout pinned Linux 6.18 source submodule
+        run: |
+          git -c protocol.version=2 submodule update --init --depth 1 --filter=blob:none linux
+          test "$(git -C linux rev-parse HEAD)" = "c75a6bdd2a48359f1f099e5dc26859a4e8a6613d"
 
       - name: Install kernel and DT build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison flex gcc-aarch64-linux-gnu             device-tree-compiler libssl-dev libelf-dev dwarves
+          sudo apt-get install -y bc bison flex gcc-aarch64-linux-gnu device-tree-compiler libssl-dev libelf-dev dwarves
 
-      - name: Fetch exact Linux 6.18 baseline
+      - name: Apply conservative A13VE board skeleton
         run: |
-          git clone --filter=blob:none https://github.com/mt6768-mainline/linux.git kernel
-          git -C kernel checkout --detach c75a6bdd2a48359f1f099e5dc26859a4e8a6613d
-          test "$(git -C kernel rev-parse HEAD)" = "c75a6bdd2a48359f1f099e5dc26859a4e8a6613d"
+          git -C linux apply --check "$GITHUB_WORKSPACE/patches/0001-arm64-dts-mediatek-add-samsung-a13ve-board.patch"
+          git -C linux apply "$GITHUB_WORKSPACE/patches/0001-arm64-dts-mediatek-add-samsung-a13ve-board.patch"
 
-      - name: Check and apply A13VE integration patch
+      - name: Stage A13VE NT36672C display driver
         run: |
-          git -C kernel apply --check "$GITHUB_WORKSPACE/patches/0001-arm64-dts-mediatek-add-samsung-a13ve-board.patch"
-          git -C kernel apply "$GITHUB_WORKSPACE/patches/0001-arm64-dts-mediatek-add-samsung-a13ve-board.patch"
+          bash scripts/prepare_a13ve_display.sh "$GITHUB_WORKSPACE/linux"
 
-      - name: Build the exact A13VE DTB target
-        working-directory: kernel
+      - name: Configure Linux 6.18 for panel API compile check
+        working-directory: linux
         run: |
           make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- defconfig
+          scripts/config --enable DRM --enable DRM_MIPI_DSI \
+            --enable BACKLIGHT_CLASS_DEVICE --enable REGULATOR --enable I2C \
+            --enable DRM_PANEL_SAMSUNG_A13VE_NT36672C
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
+
+      - name: Compile A13VE NT36672C panel object
+        working-directory: linux
+        run: |
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+
+      - name: Build conservative A13VE DTB skeleton
+        working-directory: linux
+        run: |
           make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
             arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
 
-      - name: Verify output exists
+      - name: Verify build outputs
         run: |
-          test -s kernel/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
-          file kernel/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+          test -s linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          test -s linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+          file linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          file linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
