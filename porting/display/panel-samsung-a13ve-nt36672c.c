@@ -314,9 +314,11 @@ static int a13ve_nt36672c_probe(struct mipi_dsi_device *dsi)
 	};
 	int ret;
 
-	ctx = devm_kzalloc(dev, sizeof(*ctx), GFP_KERNEL);
-	if (!ctx)
-		return -ENOMEM;
+	ctx = devm_drm_panel_alloc(dev, struct a13ve_nt36672c, panel,
+				   &a13ve_nt36672c_panel_funcs,
+				   DRM_MODE_CONNECTOR_DSI);
+	if (IS_ERR(ctx))
+		return PTR_ERR(ctx);
 
 	ctx->dsi = dsi;
 	ctx->vddi = devm_regulator_get(dev, "vddi");
@@ -346,9 +348,6 @@ static int a13ve_nt36672c_probe(struct mipi_dsi_device *dsi)
 		return dev_err_probe(dev, PTR_ERR(ctx->backlight),
 				     "failed to register backlight\n");
 
-	drm_panel_init(&ctx->panel, dev, &a13ve_nt36672c_panel_funcs,
-		       DRM_MODE_CONNECTOR_DSI);
-	drm_panel_add(&ctx->panel);
 	mipi_dsi_set_drvdata(dsi, ctx);
 
 	dsi->lanes = 4;
@@ -356,21 +355,15 @@ static int a13ve_nt36672c_probe(struct mipi_dsi_device *dsi)
 	dsi->mode_flags = MIPI_DSI_MODE_VIDEO | MIPI_DSI_MODE_VIDEO_BURST |
 			  MIPI_DSI_MODE_VIDEO_HSE | MIPI_DSI_MODE_LPM;
 
-	ret = mipi_dsi_attach(dsi);
-	if (ret) {
-		drm_panel_remove(&ctx->panel);
+	ret = devm_drm_panel_add(dev, &ctx->panel);
+	if (ret)
+		return ret;
+
+	ret = devm_mipi_dsi_attach(dev, dsi);
+	if (ret)
 		return dev_err_probe(dev, ret, "failed to attach DSI panel\n");
-	}
 
 	return 0;
-}
-
-static void a13ve_nt36672c_remove(struct mipi_dsi_device *dsi)
-{
-	struct a13ve_nt36672c *ctx = mipi_dsi_get_drvdata(dsi);
-
-	mipi_dsi_detach(dsi);
-	drm_panel_remove(&ctx->panel);
 }
 
 static const struct of_device_id a13ve_nt36672c_of_match[] = {
@@ -381,7 +374,6 @@ MODULE_DEVICE_TABLE(of, a13ve_nt36672c_of_match);
 
 static struct mipi_dsi_driver a13ve_nt36672c_driver = {
 	.probe = a13ve_nt36672c_probe,
-	.remove = a13ve_nt36672c_remove,
 	.driver = {
 		.name = "panel-samsung-a13ve-nt36672c",
 		.of_match_table = a13ve_nt36672c_of_match,
