@@ -13,6 +13,7 @@ struct sm5714 {
 	struct device *dev;
 	struct regmap *charger_regmap;
 	struct regmap *muic_regmap;
+	struct regmap *fg_regmap;
 	struct irq_domain *irq_domain;
 	struct mutex irq_lock;
 	u8 irq_masks[7];
