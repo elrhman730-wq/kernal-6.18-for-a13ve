@@ -1,9 +1,6 @@
 name: A13VE Linux 6.18 driver and DT integration
 
 on:
-  push:
-    branches: [main, "bringup/**"]
-  pull_request:
   workflow_dispatch:
 
 concurrency:
@@ -15,6 +12,7 @@ permissions:
 
 jobs:
   build-a13ve-port-candidates:
+    if: ${{ false }} # Explicitly frozen during driver porting; no CI/build until all drivers are ready.
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout porting repository
