@@ -11,7 +11,7 @@ device tree.
 
 ---
  arch/arm64/boot/dts/mediatek/Makefile             |  1 +
- .../boot/dts/mediatek/mt6768-samsung-a13ve.dts    | 24 ++++++++++++++++++++++
+ .../boot/dts/mediatek/mt6768-samsung-a13ve.dts    | 21 +++++++++++++++++++++
  2 files changed, 25 insertions(+)
  create mode 100644 arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dts
 
@@ -30,7 +30,7 @@ new file mode 100644
 index 000000000000..222222222222
 --- /dev/null
 +++ b/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dts
-@@ -0,0 +1,24 @@
+@@ -0,0 +1,21 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * Samsung Galaxy A13 4G (SM-A137F), MT6768
