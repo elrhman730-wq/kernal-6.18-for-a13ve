@@ -1,0 +1,12 @@
+config MFD_SM5714
+	tristate "Silicon Mitus SM5714 multifunction charger"
+	depends on I2C && GPIOLIB
+	select MFD_CORE
+	select REGMAP_I2C
+	select IRQ_DOMAIN
+	help
+	  Say yes here to enable the Silicon Mitus SM5714 charger/MUIC
+	  multifunction device. The driver owns the charger and MUIC I2C
+	  register banks and exposes nested interrupt resources to child
+	  drivers. Fuel-gauge support is kept separate until its client model
+	  is migrated to the same parent.
