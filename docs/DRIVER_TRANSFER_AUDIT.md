@@ -17,35 +17,27 @@ Pinned inputs:
 | 5. Build and static validation | NOT RUN | No complete A13VE 6.18 board DTS/config exists; no driver-port build can be claimed. |
 | 6. Hardware validation | NOT RUN | Requires boot on the actual SM-A137F and subsystem logs/tests. |
 
-## Confirmed reusable driver: Melfas MIP4
+## Touchscreen controller audit — three competing source descriptions
 
-The A13VE overlay's active include chain is:
+A critical correction from reading the complete pinned A13VE overlay: the source does **not** establish Melfas MIP4 as the active A13VE touchscreen. The A13VE top-level overlay includes `mt6769t.a13ve_eur_open.00.dtsi`, which includes the A13VE common and camera fragments. It also includes `../../mediatek/k69v1_64_titan_bengal_tiger_k419/Board_00.dts` and `gpio00.dtsi` at lines 583–584. These describe multiple controller candidates that must not be enabled together without the live DTB.
 
-1. `a13ve_eur_open_w00_r00.dts` includes `mt6769t.a13ve_eur_open.00.dtsi`.
-2. That file includes `../../mediatek/k69v1_64_titan_bengal_tiger_k419/Board_00.dts` and `gpio00.dtsi`.
-3. `Board_00.dts` defines the MIP4 device under `&i2c6`:
-   - compatible: `melfas,mip4_ts`
-   - I2C address: `0x48`
-   - interrupt parent: `&pio`
-   - interrupt GPIO: 10, level encoding in the vendor tree
-   - vendor supply: `tsp_avdd-supply = <&mt_pmic_vcama2_ldo_reg>`
-   - vendor pinctrl states: `enable`, `disable`
+### A. Novatek SPI — strongest active-source evidence
 
-The pinned 6.18 tree already contains:
-- `drivers/input/touchscreen/melfas_mip4.c`
-- `CONFIG_TOUCHSCREEN_MELFAS_MIP4` in touchscreen Kconfig (depends on I2C)
-- `obj-$(CONFIG_TOUCHSCREEN_MELFAS_MIP4) += melfas_mip4.o` in the touchscreen Makefile
-- OF match `melfas,mip4_ts` in the driver.
+The A13VE board overlay explicitly enables `&spi4` and defines `tsp_novatek: novatek@0` with `status = "okay"`, `compatible = "novatek,NVT-ts-spi"`, chip-select 0, and a 9.6 MHz SPI ceiling. The same node's later overlay sets 1080×2408 resolution, LCD ID 0 (CSOT), LCD type `0x4bf240`, and firmware paths `tsp_novatek/nt36672_a13ve_csot.bin` and `tsp_novatek/nt36672_a13ve_csot_mp.bin`. GPIO/pinctrl data uses GPIO4 reset, GPIO10 IRQ, and SPI4 pins 17–20. This aligns with the CSOT panel variant in the A13VE LCD fragment.
 
-**Decision:** reuse the upstream 6.18 MIP4 driver; do not import the 4.19 copy.
+The pinned 6.18 tree search did not find a matching `novatek,NVT-ts-spi` implementation. Do not substitute a different Novatek protocol/transport driver by vendor name alone. The exact vendor SPI driver, firmware, protocol, and Linux 6.18 SPI/input API adaptation remain to be audited and ported.
 
-### MIP4 integration blockers
+### B. Himax SPI — alternate, explicitly unfinished source candidate
 
-- The upstream driver obtains an optional GPIO named `ce` using descriptor GPIO APIs. It does not request `tsp_avdd-supply` or consume the vendor `pinctrl-names = "enable", "disable"` states. The 6.18 DTS must not assume those vendor properties power the chip. Determine whether the PMIC rail is already controlled/always-on or add a proper regulator consumer/power-sequence implementation.
-- The upstream driver uses the I2C client's IRQ (`client->irq`); use a valid standard `interrupts` description and correct trigger type from the actual pin configuration. Do not rely on the legacy `irq-gpio` property.
-- The driver requests firmware named `melfas_mip4_%04X.fw`, with the product ID read from the controller. The matching firmware blobs must be located, licensed, and installed under the kernel firmware search path. A generic `melfas_mip4.fw` filename is not sufficient evidence.
-- The vendor DT's I2C6 bus and GPIO 10 assignment must be checked against the live stock DTB/FDT and pinmux. Do not enable the node from source-only evidence.
-- Compile the driver built-in or as a module only after I2C6, pinctrl, interrupt controller, regulator/power sequencing, and firmware are resolved.
+The same A13VE overlay contains `himax,hxcommon` on SPI4 chip-select 1, with a 10 MHz ceiling, 1080×2408 coordinates, project `A13VE`/`A137`, LCD type `0x4b6230`, and firmware `tsp_himax/hx83112f_boe_a13ve.bin`. Its source is preceded by `NEED TO FIX IF YOU WANT USE THIS`; it is an alternate BOE/HX83112F path, not evidence that it is active on the user's panel. No matching `himax,hxcommon` implementation was found in the pinned 6.18 tree. Keep it disabled until the actual panel ID/DTBO is identified and the driver is ported.
+
+### C. Melfas MIP4 I2C — included legacy/competing node, not proven active hardware
+
+`Board_00.dts` defines `melfas,mip4_ts` under I2C6 at address `0x48`, IRQ GPIO10, and `tsp_avdd-supply = <&mt_pmic_vcama2_ldo_reg>`. The pinned 6.18 tree contains `drivers/input/touchscreen/melfas_mip4.c`, its Kconfig/Makefile wiring, and OF match. This is reusable upstream code **only if** live-device evidence confirms the fitted controller is MIP4. The vendor node has no explicit `status = "disabled"`, so merging it blindly alongside the active-source Novatek SPI node risks registering two devices against shared GPIO10.
+
+The upstream MIP4 driver gets its IRQ from the I2C client and optionally consumes `ce-gpios`; it does not consume the vendor `tsp_avdd-supply` or the `enable`/`disable` pinctrl state names. It derives firmware name `melfas_mip4_%04X.fw` from the controller product ID. Do not enable MIP4, add its firmware, or transplant its vendor driver until the live DTB and hardware identify it as the actual controller.
+
+**Decision:** touchscreen port is BLOCKED on live identification. Current source evidence ranks Novatek SPI/CSOT as the active A13VE description, Himax SPI/BOE as an alternate unfinished description, and MIP4 I2C as a competing legacy node. Do not enable more than the verified controller.
 
 ## Reuse-first MT6768 baseline
 
