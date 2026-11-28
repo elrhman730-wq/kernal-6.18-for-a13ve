@@ -54,14 +54,471 @@ jobs:
         run: |
           bash scripts/prepare_a13ve_display.sh "$GITHUB_WORKSPACE/linux"
 
-      - name: Configure Linux 6.18 for panel API compile check
+      - name: Configure Linux 6.18 for MT6768 and A13VE driver checks
         working-directory: linux
         run: |
           make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- mt6768_defconfig
-          scripts/config --enable DRM --enable DRM_MIPI_DSI \
-            --enable BACKLIGHT_CLASS_DEVICE --enable REGULATOR --enable I2C \
+          scripts/config --enable ARCH_MEDIATEK \
+            --enable OF --enable OF_FLATTREE --enable ARM_MEDIATEK_CPUFREQ \
+            --enable COMMON_CLK --enable PINCTRL --enable GPIOLIB \
+            --enable I2C --enable SPI --enable REGULATOR \
+            --enable MFD_MT6358 --enable REGULATOR_MT6358 \
+            --enable MTK_PMIC_WRAP --enable MTK_SCPSYS \
+            --enable MTK_IOMMU --enable MTK_SMI \
+            --enable MTK_THERMAL --enable MTK_LVTS_THERMAL \
+            --enable INPUT --enable INPUT_TOUCHSCREEN \
+            --module TOUCHSCREEN_NOVATEK_NVT_TS_SPI \
+            --enable DRM --enable DRM_MIPI_DSI \
+            --enable BACKLIGHT_CLASS_DEVICE \
             --enable DRM_PANEL_SAMSUNG_A13VE_NT36672C
           make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
+          grep -q '^CONFIG_ARCH_MEDIATEK=y
+      - name: Compile A13VE NT36672C panel object
+        working-directory: linux
+        run: |
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+
+      - name: Build A13VE DTB and validate Kbuild registration
+        working-directory: linux
+        run: |
+          set -euxo pipefail
+          grep -q '^CONFIG_ARCH_MEDIATEK=y
+      - name: Build MT6768 kernel candidate
+        working-directory: linux
+        run: |
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image modules
+
+      - name: Verify kernel, modules, panel and A13VE DTB outputs
+        run: |
+          set -euxo pipefail
+          test -s linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          test -s linux/arch/arm64/boot/Image
+          test -s linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+          test -s linux/Module.symvers
+          file linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          file linux/arch/arm64/boot/Image
+          file linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+          grep -q '^CONFIG_ARCH_MEDIATEK=y .config
+          grep -q '^CONFIG_DRM_PANEL_SAMSUNG_A13VE_NT36672C=y
+      - name: Compile A13VE NT36672C panel object
+        working-directory: linux
+        run: |
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+
+      - name: Build conservative A13VE DTB skeleton
+        working-directory: linux
+        run: |
+          # mt6768_defconfig enables ARCH_MEDIATEK, so this board DTB is
+          # included by the Mediatek DTB Makefile.
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- dtbs
+
+      - name: Build MT6768 kernel candidate
+        working-directory: linux
+        run: |
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image modules
+
+      - name: Verify build outputs
+        run: |
+          test -s linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          test -s linux/arch/arm64/boot/Image
+          test -s linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+          file linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          file linux/arch/arm64/boot/Image
+          file linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+ .config
+
+      - name: Compile A13VE NT36672C panel object
+        working-directory: linux
+        run: |
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+
+      - name: Build conservative A13VE DTB skeleton
+        working-directory: linux
+        run: |
+          # mt6768_defconfig enables ARCH_MEDIATEK, so this board DTB is
+          # included by the Mediatek DTB Makefile.
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- dtbs
+
+      - name: Build MT6768 kernel candidate
+        working-directory: linux
+        run: |
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image modules
+
+      - name: Verify build outputs
+        run: |
+          test -s linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          test -s linux/arch/arm64/boot/Image
+          test -s linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+          file linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          file linux/arch/arm64/boot/Image
+          file linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+ .config
+          grep -q 'mt6768-samsung-a13ve.dtb' arch/arm64/boot/dts/mediatek/Makefile
+          test -s arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dts
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+          test -s arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+          dtc -I dtb -O dts arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb \
+            > /tmp/a13ve-built.dts
+          grep -q 'samsung,a13ve' /tmp/a13ve-built.dts
+          grep -q 'mediatek,mt6768' /tmp/a13ve-built.dts
+
+      - name: Build MT6768 kernel candidate
+        working-directory: linux
+        run: |
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image modules
+
+      - name: Verify build outputs
+        run: |
+          test -s linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          test -s linux/arch/arm64/boot/Image
+          test -s linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+          file linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          file linux/arch/arm64/boot/Image
+          file linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+ .config
+          grep -q '^CONFIG_DRM_PANEL_SAMSUNG_A13VE_NT36672C=y
+      - name: Compile A13VE NT36672C panel object
+        working-directory: linux
+        run: |
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+
+      - name: Build conservative A13VE DTB skeleton
+        working-directory: linux
+        run: |
+          # mt6768_defconfig enables ARCH_MEDIATEK, so this board DTB is
+          # included by the Mediatek DTB Makefile.
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- dtbs
+
+      - name: Build MT6768 kernel candidate
+        working-directory: linux
+        run: |
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image modules
+
+      - name: Verify build outputs
+        run: |
+          test -s linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          test -s linux/arch/arm64/boot/Image
+          test -s linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+          file linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          file linux/arch/arm64/boot/Image
+          file linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+ .config
+
+      - name: Compile A13VE NT36672C panel object
+        working-directory: linux
+        run: |
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+
+      - name: Build conservative A13VE DTB skeleton
+        working-directory: linux
+        run: |
+          # mt6768_defconfig enables ARCH_MEDIATEK, so this board DTB is
+          # included by the Mediatek DTB Makefile.
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- dtbs
+
+      - name: Build MT6768 kernel candidate
+        working-directory: linux
+        run: |
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image modules
+
+      - name: Verify build outputs
+        run: |
+          test -s linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          test -s linux/arch/arm64/boot/Image
+          test -s linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+          file linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          file linux/arch/arm64/boot/Image
+          file linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+ linux/.config
+          grep -q '^CONFIG_TOUCHSCREEN_NOVATEK_NVT_TS_SPI=m .config
+          grep -q '^CONFIG_DRM_PANEL_SAMSUNG_A13VE_NT36672C=y
+      - name: Compile A13VE NT36672C panel object
+        working-directory: linux
+        run: |
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+
+      - name: Build conservative A13VE DTB skeleton
+        working-directory: linux
+        run: |
+          # mt6768_defconfig enables ARCH_MEDIATEK, so this board DTB is
+          # included by the Mediatek DTB Makefile.
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- dtbs
+
+      - name: Build MT6768 kernel candidate
+        working-directory: linux
+        run: |
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image modules
+
+      - name: Verify build outputs
+        run: |
+          test -s linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          test -s linux/arch/arm64/boot/Image
+          test -s linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+          file linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          file linux/arch/arm64/boot/Image
+          file linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+ .config
+
+      - name: Compile A13VE NT36672C panel object
+        working-directory: linux
+        run: |
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+
+      - name: Build conservative A13VE DTB skeleton
+        working-directory: linux
+        run: |
+          # mt6768_defconfig enables ARCH_MEDIATEK, so this board DTB is
+          # included by the Mediatek DTB Makefile.
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- dtbs
+
+      - name: Build MT6768 kernel candidate
+        working-directory: linux
+        run: |
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image modules
+
+      - name: Verify build outputs
+        run: |
+          test -s linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          test -s linux/arch/arm64/boot/Image
+          test -s linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+          file linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          file linux/arch/arm64/boot/Image
+          file linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+ .config
+          grep -q 'mt6768-samsung-a13ve.dtb' arch/arm64/boot/dts/mediatek/Makefile
+          test -s arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dts
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+          test -s arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+          dtc -I dtb -O dts arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb \
+            > /tmp/a13ve-built.dts
+          grep -q 'samsung,a13ve' /tmp/a13ve-built.dts
+          grep -q 'mediatek,mt6768' /tmp/a13ve-built.dts
+
+      - name: Build MT6768 kernel candidate
+        working-directory: linux
+        run: |
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image modules
+
+      - name: Verify build outputs
+        run: |
+          test -s linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          test -s linux/arch/arm64/boot/Image
+          test -s linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+          file linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          file linux/arch/arm64/boot/Image
+          file linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+ .config
+          grep -q '^CONFIG_DRM_PANEL_SAMSUNG_A13VE_NT36672C=y
+      - name: Compile A13VE NT36672C panel object
+        working-directory: linux
+        run: |
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+
+      - name: Build conservative A13VE DTB skeleton
+        working-directory: linux
+        run: |
+          # mt6768_defconfig enables ARCH_MEDIATEK, so this board DTB is
+          # included by the Mediatek DTB Makefile.
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- dtbs
+
+      - name: Build MT6768 kernel candidate
+        working-directory: linux
+        run: |
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image modules
+
+      - name: Verify build outputs
+        run: |
+          test -s linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          test -s linux/arch/arm64/boot/Image
+          test -s linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+          file linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          file linux/arch/arm64/boot/Image
+          file linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+ .config
+
+      - name: Compile A13VE NT36672C panel object
+        working-directory: linux
+        run: |
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+
+      - name: Build conservative A13VE DTB skeleton
+        working-directory: linux
+        run: |
+          # mt6768_defconfig enables ARCH_MEDIATEK, so this board DTB is
+          # included by the Mediatek DTB Makefile.
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- dtbs
+
+      - name: Build MT6768 kernel candidate
+        working-directory: linux
+        run: |
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image modules
+
+      - name: Verify build outputs
+        run: |
+          test -s linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          test -s linux/arch/arm64/boot/Image
+          test -s linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+          file linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          file linux/arch/arm64/boot/Image
+          file linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+ linux/.config
+
+      - name: Validate AnyKernel3 packaging inputs (fail-closed CI artifact)
+        run: |
+          set -euxo pipefail
+          git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git AnyKernel3
+          test -s AnyKernel3/tools/ak3-core.sh
+          cp linux/arch/arm64/boot/Image AnyKernel3/Image
+          cp linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb AnyKernel3/mt6768-samsung-a13ve.dtb
+          cat > AnyKernel3/anykernel.sh <<'EOF'
+          #!/sbin/sh
+          # CI-only fail-closed package. No partition path or flash routine is
+          # configured until the real A13VE boot layout and boot tests pass.
+          ui_print "A13VE Linux 6.18 CI validation artifact"
+          ui_print "This package is NOT flashable."
+          abort "Refusing installation: A13VE boot/DTS/hardware validation is pending."
+          EOF
+          chmod 0755 AnyKernel3/anykernel.sh
+          printf '%s\n' \
+            'device=Samsung Galaxy A13 SM-A137F / A13VE' \
+            'soc=MediaTek MT6768' \
+            'kernel=Linux 6.18 source build candidate' \
+            'status=UNVALIDATED - DO NOT FLASH' \
+            'note=The DTS is a bring-up skeleton, not a bootable device tree.' \
+            > AnyKernel3/BUILD-MANIFEST.txt
+          mkdir -p artifacts
+          (cd AnyKernel3 && zip -qr ../artifacts/A13VE-Linux-6.18-AnyKernel3-CI-UNVALIDATED.zip .)
+          unzip -t artifacts/A13VE-Linux-6.18-AnyKernel3-CI-UNVALIDATED.zip
+          unzip -l artifacts/A13VE-Linux-6.18-AnyKernel3-CI-UNVALIDATED.zip | grep -q 'Image'
+          unzip -l artifacts/A13VE-Linux-6.18-AnyKernel3-CI-UNVALIDATED.zip | grep -q 'anykernel.sh'
+          unzip -l artifacts/A13VE-Linux-6.18-AnyKernel3-CI-UNVALIDATED.zip | grep -q 'BUILD-MANIFEST.txt'
+
+      - name: Upload CI-only AnyKernel3 validation artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: A13VE-Linux-6.18-AnyKernel3-CI-UNVALIDATED
+          path: artifacts/A13VE-Linux-6.18-AnyKernel3-CI-UNVALIDATED.zip
+          if-no-files-found: error
+ .config
+          grep -q '^CONFIG_DRM_PANEL_SAMSUNG_A13VE_NT36672C=y
+      - name: Compile A13VE NT36672C panel object
+        working-directory: linux
+        run: |
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+
+      - name: Build conservative A13VE DTB skeleton
+        working-directory: linux
+        run: |
+          # mt6768_defconfig enables ARCH_MEDIATEK, so this board DTB is
+          # included by the Mediatek DTB Makefile.
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- dtbs
+
+      - name: Build MT6768 kernel candidate
+        working-directory: linux
+        run: |
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image modules
+
+      - name: Verify build outputs
+        run: |
+          test -s linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          test -s linux/arch/arm64/boot/Image
+          test -s linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+          file linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          file linux/arch/arm64/boot/Image
+          file linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+ .config
+
+      - name: Compile A13VE NT36672C panel object
+        working-directory: linux
+        run: |
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+
+      - name: Build conservative A13VE DTB skeleton
+        working-directory: linux
+        run: |
+          # mt6768_defconfig enables ARCH_MEDIATEK, so this board DTB is
+          # included by the Mediatek DTB Makefile.
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- dtbs
+
+      - name: Build MT6768 kernel candidate
+        working-directory: linux
+        run: |
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image modules
+
+      - name: Verify build outputs
+        run: |
+          test -s linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          test -s linux/arch/arm64/boot/Image
+          test -s linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+          file linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          file linux/arch/arm64/boot/Image
+          file linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+ .config
+          grep -q 'mt6768-samsung-a13ve.dtb' arch/arm64/boot/dts/mediatek/Makefile
+          test -s arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dts
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+          test -s arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+          dtc -I dtb -O dts arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb \
+            > /tmp/a13ve-built.dts
+          grep -q 'samsung,a13ve' /tmp/a13ve-built.dts
+          grep -q 'mediatek,mt6768' /tmp/a13ve-built.dts
+
+      - name: Build MT6768 kernel candidate
+        working-directory: linux
+        run: |
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image modules
+
+      - name: Verify build outputs
+        run: |
+          test -s linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          test -s linux/arch/arm64/boot/Image
+          test -s linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+          file linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          file linux/arch/arm64/boot/Image
+          file linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+ .config
+          grep -q '^CONFIG_DRM_PANEL_SAMSUNG_A13VE_NT36672C=y
+      - name: Compile A13VE NT36672C panel object
+        working-directory: linux
+        run: |
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+
+      - name: Build conservative A13VE DTB skeleton
+        working-directory: linux
+        run: |
+          # mt6768_defconfig enables ARCH_MEDIATEK, so this board DTB is
+          # included by the Mediatek DTB Makefile.
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- dtbs
+
+      - name: Build MT6768 kernel candidate
+        working-directory: linux
+        run: |
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image modules
+
+      - name: Verify build outputs
+        run: |
+          test -s linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          test -s linux/arch/arm64/boot/Image
+          test -s linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+          file linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          file linux/arch/arm64/boot/Image
+          file linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+ .config
 
       - name: Compile A13VE NT36672C panel object
         working-directory: linux
