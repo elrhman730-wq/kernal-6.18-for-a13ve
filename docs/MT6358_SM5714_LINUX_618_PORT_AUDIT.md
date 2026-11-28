@@ -1,6 +1,6 @@
 # MT6358 / SM5714 — Linux 6.18 port audit
 
-**State: vendor source staged; functional Linux 6.18 port NOT complete. No build or CI was run for this work.**
+**State: SM5714 read-only fuel-gauge driver source and Linux 6.18 Kconfig/Kbuild integration added; charger/MUIC/MFD interrupt stack still incomplete. MT6358 uses native upstream drivers. No build or CI was run for this work.**
 
 Target: Samsung Galaxy A13 4G (SM-A137F / A13VE), MT6768.
 Target kernel: `mt6768-mainline/linux` at `c75a6bdd2a48359f1f099e5dc26859a4e8a6613d` (6.18.0).
@@ -54,11 +54,20 @@ No guessed IRQ polarity, regulator voltages, battery tables, thermistor values, 
 6. Add Kconfig/Makefile integration only for reviewed components. Keep charger/FG/MUIC/PD nodes disabled until the binding and board evidence agree.
 7. Update the source-to-binding matrix and document every unresolved dependency. The final build/static validation remains one consolidated phase after all requested driver groups are complete.
 
-## 5. Current result
+## 5. Linux 6.18 code now added
+
+- Added `ports/linux-6.18/drivers/power/supply/sm5714_fuel_gauge.c`, a read-only regmap/I2C power-supply driver for the separate SM5714 fuel-gauge function. It serializes the SRAM address/data access and exports SOC, voltage (now/average/OCV), current (now/average), status and temperature.
+- Added `scripts/prepare_a13ve_power.sh` to copy the driver into the pinned Linux 6.18 tree and add `BATTERY_SM5714` to power-supply Kconfig and Makefile.
+- The frozen workflow now invokes that integration script and the A13VE config script selects `CONFIG_BATTERY_SM5714=y`.
+- Added a disabled DT fragment for the fuel-gauge secondary address: the 4.19 MFD source uses 8-bit address 0xe2, corresponding to 7-bit I2C address 0x71. It remains disabled because the old MFD implementation creates a dummy client at this address; do not instantiate both paths.
+- This read-only driver is based on the Linux power-supply driver series posted to linux-pm on 11 November 2026, with local integration into this pinned 6.18 tree. The series is a submitted patch, not evidence of merge into the pinned branch.
+
+## 6. Current result
 
 - Source inventory: present in the porting repository.
-- MT6358 upstream reuse path: identified; A13VE rail/IRQ integration remains pending.
-- SM5714 MFD/IRQ/charger/fuel-gauge/MUIC/PD: source staged; API port and Kbuild integration remain pending.
+- MT6358: use the pinned Linux 6.18 native `MFD_MT6397`, `REGULATOR_MT6358` and `RTC_DRV_MT6397` drivers; A13VE PMIC-wrapper/IRQ/rail/consumer mapping remains pending. Do not compile the downstream `misc-apis` bundle.
+- SM5714 fuel gauge: new read-only 6.18 driver and Kconfig/Kbuild integration are staged. Its DT node remains disabled pending migration away from the legacy dummy-client model.
+- SM5714 charger/MFD IRQ/MUIC/AFC/PD: source staged only; Samsung-private API dependencies remain unported and no Kbuild entries are enabled.
 - DTS: audit only; no unverified power/charging node enabled.
 - Build/CI: frozen during driver porting. No compilation, DTB build, module build or hardware test was run as part of this change.
 - Release: not bootable; no AnyKernel3 package is authorized.
