@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "device": "Samsung Galaxy A13 SM-A137F (MT6768)",
+  "kernel": {
+    "repository": "mt6768-mainline/linux",
+    "commit": "c75a6bdd2a48359f1f099e5dc26859a4e8a6613d",
+    "version": "6.18.0"
+  },
+  "reference": {
+    "repository": "SavedByLight-WIP/android_kernel_samsung_a13ve_mt6768",
+    "ref": "master",
+    "subdirectory": "kernel",
+    "version": "4.19.191",
+    "commit": null
+  },
+  "critical_gates": {
+    "source_commit_pinned": "pending",
+    "boot_chain_audit": "pending",
+    "memory_reserved_regions_audit": "pending",
+    "a13ve_device_tree_audit": "pending",
+    "camera_stack_audit": "pending",
+    "wifi_connectivity_audit": "pending",
+    "display_gpu_audit": "pending",
+    "power_thermal_audit": "pending",
+    "kernel_config_audit": "pending",
+    "build_validation": "pending",
+    "hardware_boot_validation": "pending"
+  },
+  "release_allowed": false
+}
