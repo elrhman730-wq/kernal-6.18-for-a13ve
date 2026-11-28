@@ -121,7 +121,7 @@ jobs:
           cp linux/arch/arm64/boot/Image AnyKernel3/Image
           cp linux/arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb AnyKernel3/mt6768-samsung-a13ve.dtb
           mkdir -p AnyKernel3/modules
-          cp --parents $(find out/modules -type f -name '*.ko') AnyKernel3/modules/
+          cp -a out/modules/lib/modules/. AnyKernel3/modules/
           cat > AnyKernel3/anykernel.sh <<'AK3'
           #!/sbin/sh
           # Fail-closed CI artifact. No block device, slot or flash routine is
