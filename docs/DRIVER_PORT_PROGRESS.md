@@ -87,6 +87,9 @@ Status: **source audit complete; actual 6.18 NT36523 port remains pending**.
 
 ### SM5714
 
+- Added a read-only Linux 6.18 fuel-gauge driver under `ports/linux-6.18/drivers/power/supply/sm5714_fuel_gauge.c` and an integration script that adds its Kconfig/Kbuild entries. It reports battery status, SOC, voltage, current and temperature through power_supply. It is not yet compiled or enabled by a live board DT node.
+- A disabled standalone DT fragment records the secondary FG address (8-bit 0xe2 / 7-bit 0x71). Do not enable it while a legacy MFD dummy-client path reserves the same address.
+
 - Vendor MFD/IRQ, charger, fuel-gauge, MUIC/AFC/PDIC sources, headers,
   Kconfig/Makefiles and DTS fragments are staged under
   `ports/linux-6.18/vendor/sm5714/`.
@@ -110,9 +113,7 @@ Status: **source audit complete; actual 6.18 NT36523 port remains pending**.
 - Preserve external S2MPB03 camera rails and panel bias sequencing as separate
   board resources; do not relabel them as MT6358 rails.
 
-Status: **MT6358 upstream reuse path identified; A13VE rail/IRQ integration
-pending. SM5714 sources staged only; 6.18 API port and Kbuild/DTS integration
-pending. See [MT6358/SM5714 port audit](MT6358_SM5714_LINUX_618_PORT_AUDIT.md).**
+Status: **MT6358 native upstream MFD/regulator/RTC path selected; A13VE rail/IRQ mapping pending. SM5714 fuel-gauge read-only driver and Kconfig/Kbuild integration added but uncompiled and not activated in DTS. Charger/MFD IRQ/MUIC/AFC/PD remain unported. See [MT6358/SM5714 port audit](MT6358_SM5714_LINUX_618_PORT_AUDIT.md).**
 
 ## 3. S5KJN1 / GC02M1 camera and MT6768 CSI/ISP
 
