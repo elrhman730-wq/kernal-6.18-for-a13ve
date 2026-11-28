@@ -1,0 +1,55 @@
+name: A13VE Linux 6.18 DTS audit
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "arch/arm64/boot/dts/mediatek/**"
+      - "tools/audit-a13ve-dts.py"
+      - ".github/workflows/a13ve-dts-audit.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: a13ve-dts-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dts-audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout A13VE port overlay
+        uses: actions/checkout@v4
+        with:
+          path: overlay
+
+      - name: Checkout pinned MT6768 mainline baseline
+        uses: actions/checkout@v4
+        with:
+          repository: mt6768-mainline/linux
+          ref: c75a6bdd2a48359f1f099e5dc26859a4e8a6613d
+          path: kernel
+          fetch-depth: 1
+
+      - name: Install DT build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y device-tree-compiler bc bison flex libssl-dev libelf-dev
+
+      - name: Apply A13VE overlay files
+        run: |
+          if [ -d overlay/arch/arm64/boot/dts/mediatek ]; then
+            cp -a overlay/arch/arm64/boot/dts/mediatek/. kernel/arch/arm64/boot/dts/mediatek/
+          fi
+
+      - name: Fail-closed A13VE DTS audit
+        run: python3 overlay/tools/audit-a13ve-dts.py kernel
+
+      - name: Build the exact A13VE DTB
+        working-directory: kernel
+        run: make ARCH=arm64 LLVM=1 -j2 mediatek/mt6768-a13ve.dtb
+
+      - name: Validate DT bindings
+        working-directory: kernel
+        run: make ARCH=arm64 LLVM=1 -j2 dtbs_check DT_SCHEMA_FILES=mediatek/mediatek,mt6768.yaml
