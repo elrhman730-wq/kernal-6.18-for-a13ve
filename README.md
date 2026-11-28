@@ -41,6 +41,7 @@ or that its peripherals work.
 6. Validate boot and each hardware block on the actual SM-A137F.
 7. Package AnyKernel3 only after device-validation sign-off.
 
+See [docs/MT6768_UPSTREAM_COMPONENTS.md](docs/MT6768_UPSTREAM_COMPONENTS.md),
 See [docs/PORTING_STATUS.md](docs/PORTING_STATUS.md),
 [docs/COMPATIBILITY_MATRIX.md](docs/COMPATIBILITY_MATRIX.md),
 [docs/SOURCE_PROVENANCE.md](docs/SOURCE_PROVENANCE.md),
