@@ -90,16 +90,27 @@ Status: **source audit complete; actual 6.18 NT36523 port remains pending**.
 - Added a read-only Linux 6.18 fuel-gauge driver under `ports/linux-6.18/drivers/power/supply/sm5714_fuel_gauge.c` and an integration script that adds its Kconfig/Kbuild entries. It reports battery status, SOC, voltage, current and temperature through power_supply. It is not yet compiled or enabled by a live board DT node.
 - A disabled standalone DT fragment records the secondary FG address (8-bit 0xe2 / 7-bit 0x71). Do not enable it while a legacy MFD dummy-client path reserves the same address.
 
-- Vendor MFD/IRQ, charger, fuel-gauge, MUIC/AFC/PDIC sources, headers,
-  Kconfig/Makefiles and DTS fragments are staged under
-  `ports/linux-6.18/vendor/sm5714/`.
-- These files are not a Linux 6.18 port and are not wired into upstream Kbuild.
-  They depend on Samsung-private MUIC, battery, PD and USB-notify APIs,
-  including `sec_charging_common.h`, `linux/battery/sec_pd.h`,
-  `linux/muic/common/muic.h` and private MFD headers.
-- MFD child registration, IRQ domain, regmap/I2C access, power-supply
-  properties, USB role-switch/TCPC integration, LED-class integration,
-  probe/remove and error-unwind paths need separate API adaptation.
+- Added a Linux 6.18 MFD parent at
+  `ports/linux-6.18/drivers/mfd/sm5714/sm5714-core.c`. It owns managed
+  regmaps for the 0x49 charger, 0x25 MUIC and 0x71 fuel-gauge banks, validates
+  device IDs, and uses a 38-entry Linux IRQ domain with independent masks
+  for the seven 8-bit MUIC/charger banks plus the 16-bit FG mask bank.
+- Added the shared active-low threaded IRQ handler, per-bank status reads,
+  nested IRQ dispatch, managed dummy I2C clients, and explicit child IRQ
+  resources. The MFD parent now owns 0x71; the standalone FG DT node remains
+  disabled to prevent duplicate I2C ownership.
+- Added `ports/linux-6.18/drivers/power/supply/sm5714_charger.c`, a standard
+  read-only power_supply child reporting ONLINE, PRESENT, STATUS and HEALTH.
+  It requests VBUS_POK, DONE, TOPOFF, CHGON, NOBAT and BATOVP nested IRQs and
+  calls power_supply_changed(). No charge-current/voltage or OTG programming
+  is exposed.
+- Added MFD/charger Kconfig/Kbuild integration to
+  `scripts/prepare_a13ve_power.sh` and selected the required symbols in
+  `scripts/configure_a13ve_618.sh`. The board node is supplied as a disabled
+  fragment under `ports/linux-6.18/vendor/sm5714/dts/`.
+- MUIC/AFC/PD policy, writable charger controls, and the FG power_supply child
+  are still separate porting tasks; no Samsung-private charger APIs were
+  copied into the new Linux 6.18 drivers.
 - The captured vendor board evidence includes SM5714 at I2C3/0x49 and AP
   GPIO7 IRQ. The staged downstream fragment's separate USB-PD node at
   I2C0/0x33 and GPIO0 must be reconciled against the board overlay before use.
@@ -113,7 +124,7 @@ Status: **source audit complete; actual 6.18 NT36523 port remains pending**.
 - Preserve external S2MPB03 camera rails and panel bias sequencing as separate
   board resources; do not relabel them as MT6358 rails.
 
-Status: **MT6358 native upstream MFD/regulator/RTC path selected; A13VE rail/IRQ mapping pending. SM5714 fuel-gauge read-only driver and Kconfig/Kbuild integration added but uncompiled and not activated in DTS. Charger/MFD IRQ/MUIC/AFC/PD remain unported. See [MT6358/SM5714 port audit](MT6358_SM5714_LINUX_618_PORT_AUDIT.md).**
+Status: **MT6358 native upstream MFD/regulator/RTC path selected; A13VE rail/IRQ mapping pending. SM5714 MFD parent, 38-entry nested IRQ domain and read-only charger power_supply source plus Kconfig/Kbuild integration are added but uncompiled; its DTS fragment remains disabled. MUIC/AFC/PD policy and FG power_supply child remain pending. See [SM5714 MFD / charger / IRQ port](SM5714_MFD_CHARGER_IRQ_PORT_AUDIT.md).**
 
 ## 3. S5KJN1 / GC02M1 camera and MT6768 CSI/ISP
 
