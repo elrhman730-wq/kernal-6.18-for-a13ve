@@ -23,7 +23,7 @@ scripts/config --enable ARCH_MEDIATEK \
   --enable COMMON_CLK_MT6768_VENCSYS \
   --enable PINCTRL --enable PINCTRL_MTK --enable PINCTRL_MTK_V2 \
   --enable PINCTRL_MT6768 --enable GPIOLIB \
-  --enable I2C --enable I2C_MT65XX --enable SPI --enable REGULATOR \
+  --enable I2C --enable I2C_MT65XX --enable SPI --enable REGULATOR --enable IIO \
   --enable MMC --enable MMC_BLOCK --enable MMC_MTK --enable RTC_CLASS --enable RTC_DRV_MT6397 \
   --enable MFD_MT6397 --enable REGULATOR_MT6358 --enable BATTERY_SM5714 \
   --enable MTK_PMIC_WRAP --enable MTK_CMDQ --enable MTK_DEVAPC \
