@@ -355,7 +355,14 @@ static int a13ve_nt36672c_probe(struct mipi_dsi_device *dsi)
 	dsi->mode_flags = MIPI_DSI_MODE_VIDEO | MIPI_DSI_MODE_VIDEO_BURST |
 			  MIPI_DSI_MODE_VIDEO_HSE | MIPI_DSI_MODE_LPM;
 
-	ret = devm_drm_panel_add(dev, &ctx->panel);
+	/*
+	 * Linux 6.18 devm_drm_panel_alloc() allocates and initializes the
+	 * panel, but does not register it. Registration is still drm_panel_add().
+	 * Tie removal to the device lifetime explicitly.
+	 */
+	drm_panel_add(&ctx->panel);
+	ret = devm_add_action_or_reset(dev, a13ve_nt36672c_panel_remove,
+				       &ctx->panel);
 	if (ret)
 		return ret;
 
@@ -364,6 +371,11 @@ static int a13ve_nt36672c_probe(struct mipi_dsi_device *dsi)
 		return dev_err_probe(dev, ret, "failed to attach DSI panel\n");
 
 	return 0;
+}
+
+static void a13ve_nt36672c_panel_remove(void *data)
+{
+	drm_panel_remove(data);
 }
 
 static const struct of_device_id a13ve_nt36672c_of_match[] = {
