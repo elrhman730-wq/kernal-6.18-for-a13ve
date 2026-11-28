@@ -9,7 +9,7 @@ Audit date: 2026-11-28
 - Vendor DTS Makefile builds only `mt6768.dtb`.
 - Mainline target: `mt6768-mainline/linux`, branch `cleanup`, pinned baseline `c75a6bdd2a48359f1f099e5dc26859a4e8a6613d`.
 - Mainline has `arch/arm64/boot/dts/mediatek/mt6768.dtsi` and a Realme C3 / Monet board example, but no A13VE board DTS in the inspected tree. Its MediaTek DTS Makefile lists `mt6768-realme-monet.dtb`, not an A13VE target.
-- This repository was empty on branch `main` at the time of the audit. No previously uploaded A13VE overlay or 6.18 kernel tree was present here.
+- The current work repository contains pinned source-provenance records and a static reference inventory, but no completed Linux 6.18 A13VE board DTS or imported driver port.
 
 ## Confirmed migration gaps
 
