@@ -20,7 +20,7 @@ SOURCES = {
 def version(text):
     fields = {}
     for key in ("VERSION", "PATCHLEVEL", "SUBLEVEL"):
-        match = re.search(rf"^{key}\\s*=\\s*(\\d+)", text, re.M)
+        match = re.search(rf"^{key}\s*=\s*(\d+)", text, re.M)
         if not match:
             raise ValueError(f"Missing {key} in Makefile")
         fields[key] = int(match.group(1))
@@ -40,7 +40,7 @@ def main():
             errors.append(f"{name}: {exc}")
     if errors:
         print("SOURCE CHECK FAILED:")
-        print("\\n".join(f" - {e}" for e in errors))
+        print("\n".join(f" - {e}" for e in errors))
         return 1
     print("SOURCE CHECK PASSED")
     return 0
