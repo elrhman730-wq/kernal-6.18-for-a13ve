@@ -25,7 +25,8 @@
     "power_thermal_audit": "pending",
     "kernel_config_audit": "pending",
     "build_validation": "pending",
-    "hardware_boot_validation": "pending"
+    "hardware_boot_validation": "pending",
+    "a13ve_reference_snapshot_integrity": "pass"
   },
   "release_allowed": false
 }
