@@ -12,7 +12,7 @@ SOURCES = {
     ),
     "a13ve-reference": (
         "https://raw.githubusercontent.com/SavedByLight-WIP/"
-        "android_kernel_samsung_a13ve_mt6768/master/kernel/Makefile",
+        "android_kernel_samsung_a13ve_mt6768/a4a0eb7c1b6c84f614ac2671f1bb4da6828de6ad/kernel/Makefile",
         (4, 19, 191),
     ),
 }
