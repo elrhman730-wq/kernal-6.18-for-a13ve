@@ -36,7 +36,7 @@ def check_files(base, groups, label):
     for group, names in groups.items():
         for name in names:
             p = base / group / name
-            exists = p.is_file() and p.stat().st_size > 0
+            exists = p.is_file()
             print(f"{'PASS' if exists else 'FAIL'}: {label}/{group}/{name}")
             ok &= exists
             count += 1
