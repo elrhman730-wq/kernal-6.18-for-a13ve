@@ -46,7 +46,7 @@ append_once("drivers/mfd/Makefile",
             "obj-$(CONFIG_MFD_SM5714) += sm5714-core.o")
 
 insert_before(
-    "drivers/power/supply/Kconfig", "\nendif # POWER_SUPPLY",
+    "drivers/power/supply/Kconfig", "endif # POWER_SUPPLY",
     """\nconfig CHARGER_SM5714
 \ttristate "Silicon Mitus SM5714 charger status"
 \tdepends on MFD_SM5714 && POWER_SUPPLY
