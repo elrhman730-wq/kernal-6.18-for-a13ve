@@ -1,0 +1,1 @@
+obj-$(CONFIG_MFD_SM5714) += sm5714-core.o
