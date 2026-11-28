@@ -16,6 +16,9 @@ firmware, protocol, or runtime behavior is correct.
 | SoC architecture | `ARCH_MEDIATEK` | Enabled for build |
 | Clock controller | `COMMON_CLK_MT6768`, MCUSYS, MFGCFG, AUDIOSYS, CAMSYS, IMGSYS, MIPI, MMSYS, VDECSYS, VENCSYS | Enabled for build; DTS clock IDs and consumers still need audit |
 | Pin control | `PINCTRL_MTK`, `PINCTRL_MTK_V2`, `PINCTRL_MT6768` | Enabled for build; Samsung GPIO numbers are not copied as upstream GPIO offsets |
+| I2C controller | `I2C_MT65XX`; upstream match table includes `mediatek,mt6768-i2c` | Enabled for build; bus numbers, timing and pinctrl still need DTS |
+| eMMC / SD / SDIO host | `MMC_MTK`; upstream match table includes `mediatek,mt6768-mmc` | Enabled for build; storage node, regulators, bus width, tuning and card detect need DTS |
+| PMIC RTC | `RTC_DRV_MT6397`; upstream match table includes `mediatek,mt6358-rtc` | Enabled for build through MT6358 parent; IRQ and clock source need DTS |
 | PMIC wrapper | `MTK_PMIC_WRAP` | Enabled for build; wrapper node, interrupt and bus topology need complete DTS |
 | PMIC core | `MFD_MT6397` | Selected as the upstream MT6358-family parent framework; exact PMIC ID and register behavior need hardware validation |
 | PMIC regulators | `REGULATOR_MT6358` | Enabled for build; no regulator rails are defined in the current skeleton DTS |
@@ -40,6 +43,8 @@ firmware, protocol, or runtime behavior is correct.
   merely because the family names look similar. Confirm controller ID,
   register map, SPI mode, firmware container, IRQ/reset polarity and suspend
   behavior before adding compatible strings.
+- **MIPI-DSI host:** the pinned upstream `mtk_dsi` match table does not include MT6768. The DRM panel object can compile, but the upstream display host cannot bind this SoC without a separate MT6768 DSI host port and PHY integration.
+- **SPI controller:** the pinned upstream `spi-mt65xx` match table does not include MT6768. The A13VE Novatek/Himax SPI touch drivers therefore remain blocked until the MT6768 SPI host is ported or an independently validated compatible host driver is provided.
 - **KTZ8864:** upstream KTZ8866 is a different part number. Do not bind KTZ8866
   to KTZ8864 or enable it as a substitute. Implement and validate KTZ8864
   register/bias/backlight behavior from the A13VE vendor sequence.
