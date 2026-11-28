@@ -33,10 +33,14 @@ jobs:
           set -euo pipefail
           rm -rf linux
           mkdir -p linux
-          curl --fail --location --retry 3 --retry-delay 2 \
-            "https://codeload.github.com/mt6768-mainline/linux/tar.gz/c75a6bdd2a48359f1f099e5dc26859a4e8a6613d" \
-            -o /tmp/a13ve-linux-6.18.tar.gz
-          tar -xzf /tmp/a13ve-linux-6.18.tar.gz --strip-components=1 -C linux
+          # Avoid codeload archives: GitHub may rate-limit these with HTTP 429.
+          # Fetch the exact immutable commit through the Git smart-HTTP endpoint.
+          git -C linux init
+          git -C linux remote add origin https://github.com/mt6768-mainline/linux.git
+          git -C linux -c http.version=HTTP/1.1 fetch --no-tags --depth=1 origin \
+            c75a6bdd2a48359f1f099e5dc26859a4e8a6613d
+          git -C linux checkout --detach FETCH_HEAD
+          test "$(git -C linux rev-parse HEAD)" = "c75a6bdd2a48359f1f099e5dc26859a4e8a6613d"
           echo "c75a6bdd2a48359f1f099e5dc26859a4e8a6613d" > linux/.a13ve-source-commit
           test "$(cat linux/.a13ve-source-commit)" = "c75a6bdd2a48359f1f099e5dc26859a4e8a6613d"
 
