@@ -124,7 +124,7 @@ static void sm5714_irq_mask(struct irq_data *data)
 	struct sm5714 *sm = irq_data_get_irq_chip_data(data);
 	unsigned int hwirq = irqd_to_hwirq(data);
 
-	if (hwirq < 37)
+	if (hwirq < SM5714_NUM_IRQS)
 		sm->irq_masks[sm5714_irq_map[hwirq].group] |=
 			sm5714_irq_map[hwirq].mask;
 }
@@ -193,7 +193,7 @@ static irqreturn_t sm5714_irq_thread(int irq, void *data)
 	int ret;
 
 	ret = regmap_read(sm->charger_regmap, SM5714_REG_INT_SOURCE, &source);
-	if (ret)
+	if (ret || !(source & (SM5714_IRQSRC_CHG | SM5714_IRQSRC_MUIC | SM5714_IRQSRC_FG)))
 		return IRQ_NONE;
 
 	if (source & SM5714_IRQSRC_CHG) {
@@ -352,7 +352,7 @@ static int sm5714_probe(struct i2c_client *client)
 	if (!sm->irq_domain)
 		return dev_err_probe(dev, -ENOMEM, "failed to create IRQ domain\n");
 
-	for (i = 0; i < 37; i++) {
+	for (i = 0; i < SM5714_NUM_IRQS; i++) {
 		if (!irq_create_mapping(sm->irq_domain, i)) {
 			ret = -ENOMEM;
 			goto err_domain;
