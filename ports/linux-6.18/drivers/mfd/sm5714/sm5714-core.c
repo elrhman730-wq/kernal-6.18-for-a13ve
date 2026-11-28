@@ -19,6 +19,7 @@
 #include <linux/module.h>
 #include <linux/mutex.h>
 #include <linux/of.h>
+#include <linux/pm_wakeup.h>
 #include <linux/regmap.h>
 #include <linux/slab.h>
 #include <linux/string.h>
@@ -381,7 +382,7 @@ static int sm5714_probe(struct i2c_client *client)
 		goto err_domain;
 	}
 
-	ret = devm_mfd_add_devices(dev, PLATFORM_DEVID_AUTO, sm5714_cells,
+	ret = mfd_add_devices(dev, PLATFORM_DEVID_AUTO, sm5714_cells,
 				   ARRAY_SIZE(sm5714_cells), NULL, 0,
 				   sm->irq_domain);
 	if (ret) {
@@ -400,8 +401,18 @@ err_domain:
 static void sm5714_remove(struct i2c_client *client)
 {
 	struct sm5714 *sm = i2c_get_clientdata(client);
+	unsigned int i;
 
 	device_init_wakeup(&client->dev, false);
+	disable_irq(sm->irq);
+	synchronize_irq(sm->irq);
+	mfd_remove_devices(&client->dev);
+
+	/* Leave every interrupt source masked after unbinding. */
+	for (i = 0; i < SM5714_NUM_GROUPS; i++)
+		regmap_write(sm5714_group_regmap(sm, i), sm5714_mask_regs[i],
+			     i == SM5714_FG_INT ? 0xffff : 0xff);
+
 	devm_free_irq(&client->dev, sm->irq, sm);
 	if (sm->irq_domain)
 		irq_domain_remove(sm->irq_domain);
