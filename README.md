@@ -38,5 +38,8 @@ or that its peripherals work.
 7. Package AnyKernel3 only after device-validation sign-off.
 
 See [docs/PORTING_STATUS.md](docs/PORTING_STATUS.md),
-[docs/COMPATIBILITY_MATRIX.md](docs/COMPATIBILITY_MATRIX.md), and
-[docs/SOURCE_PROVENANCE.md](docs/SOURCE_PROVENANCE.md).
+[docs/COMPATIBILITY_MATRIX.md](docs/COMPATIBILITY_MATRIX.md),
+[docs/SOURCE_PROVENANCE.md](docs/SOURCE_PROVENANCE.md),
+[docs/A13VE_REFERENCE_AUDIT.md](docs/A13VE_REFERENCE_AUDIT.md),
+[docs/MAINLINE_618_AUDIT.md](docs/MAINLINE_618_AUDIT.md), and
+[docs/DEVICE_TEST_PLAN.md](docs/DEVICE_TEST_PLAN.md).
