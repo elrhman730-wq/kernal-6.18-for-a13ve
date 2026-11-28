@@ -88,6 +88,10 @@ jobs:
         run: |
           bash scripts/prepare_a13ve_display.sh "$GITHUB_WORKSPACE/linux"
 
+      - name: Audit A13VE vendor touchscreen source and Linux 6.18 port blockers
+        run: |
+          python3 scripts/audit_a13ve_driver_transfer.py
+
       - name: Configure upstream MT6768 components and A13VE panel
         run: |
           set -euxo pipefail
