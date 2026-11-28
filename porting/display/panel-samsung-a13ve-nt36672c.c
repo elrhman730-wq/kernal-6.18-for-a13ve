@@ -280,7 +280,6 @@ static const struct drm_display_mode a13ve_nt36672c_mode = {
 static int a13ve_nt36672c_get_modes(struct drm_panel *panel,
 				    struct drm_connector *connector)
 {
-	struct a13ve_nt36672c *ctx = to_a13ve_nt36672c(panel);
 	struct drm_display_mode *mode;
 
 	mode = drm_mode_duplicate(connector->dev, &a13ve_nt36672c_mode);
