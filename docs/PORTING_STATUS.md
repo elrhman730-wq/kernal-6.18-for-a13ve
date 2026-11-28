@@ -9,7 +9,7 @@
 | Pin exact A13VE source commit | PASS | `27c5f42442b993197b3a52a1a549d245da68d8b0` |
 | A13VE DTS/defconfig source inventory | PASS | A13VE board DTS and overlay fragments identified |\n| A13VE reference snapshot integrity | PASS | CI verified 8 pinned Git blob hashes byte-for-byte |
 | Live-device DTS / memory map validation | PENDING | Live FDT, DTBO selection, LK memory map |
-| Driver/API dependency audit | IN PROGRESS | First NT36672C CSOT DRM panel candidate staged; KTZ8864 sequence and DSI command table carried over; CI compile pending; HX83112F alternative not ported |
+| NT36523 source transfer | PASS | Eight A13VE 4.19 driver/Kconfig/Makefile files copied byte-identically into `ports/linux-6.18/...`; CI stages them into Linux 6.18 tree |\n| NT36523 Linux 6.18 API port | BLOCKED | Samsung `sec_input`, secure-touch, panel-notifier and vendor SPI hooks need isolation/adaptation; not enabled or compiled yet |\n| Driver/API dependency audit | IN PROGRESS | NT36672C panel candidate staged; NT36523 source transfer staged; KTZ8864/DSI and other subsystem ports remain incomplete |
 | Boot chain / image format audit | PENDING | Partition layout, header, cmdline, DTB/DTBO evidence |
 | A13VE defconfig port audit | PENDING | Reviewed 4.19-to-6.18 config mapping and required symbols |
 | Device-tree port | BLOCKED | Conservative skeleton only; live board/DTBO and memory evidence required; panel supplies/bias phandle not yet wired |
@@ -35,5 +35,5 @@ Source integrity → A13VE DTS/driver inventory → API/dependency audit → liv
 
 1. Capture live FDT/DTB and DTBO selection from the actual SM-A137F.
 2. Verify physical RAM and every reserved-memory region against LK/live evidence.
-3. Validate the NT36672C panel candidate against CI; wire its vddi/vsp/vsn/reset and KTZ8864 phandle only after confirming live DTB/DTBO; then continue camera, PMIC, touchscreen and connectivity ports.
+3. Finish the NT36523 Linux 6.18 API adaptation (remove/replace Samsung sec_input, secure-touch, notifier and vendor-only SPI hooks), compile it, then validate the NT36672C panel candidate and its power/reset wiring against live DTB/DTBO evidence.
 4. Determine whether the A13VE bootloader accepts the proposed arm64 Image/DTB arrangement. Do not infer this from Android userspace bitness.
