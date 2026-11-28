@@ -70,39 +70,49 @@ Status: **source audit complete; actual 6.18 NT36523 port remains pending**.
 
 ## 2. MT6358 / SM5714 / KTZ8864 and board power
 
-### Confirmed
+### MT6358
 
-- The pinned 6.18 tree contains MT6358 MFD IRQ handling, regulator support,
-  PMIC DTSI and poweroff support. Reuse these upstream implementations where
-  the A13VE PMIC wrapper and interrupt wiring match.
-- The vendor A13VE camera DTS uses external S2MPB03 regulator rails for
-  several camera supplies in addition to MT6358 rails. These S2MPB03 supplies
-  cannot be replaced by guessed MT6358 regulator labels.
-- The board reference has an SM5714 flash-LED subnode at I2C3 address 0x49,
-  with flash-enable GPIO159 and torch-enable GPIO110. It is not a complete
-  SM5714 charger/fuel-gauge/USB-PD description.
-- The vendor common DTS has an AW88230 amplifier node at I2C6/0x34; this is
-  not a PMIC function.
-- The pinned upstream tree has no SM5714-specific driver and no KTZ8864 driver.
-  It has a KTZ8866 driver, but that is a different part and must not be bound
-  to KTZ8864.
-- The A13VE LCD power sequence is explicit in the vendor panel DTS:
-  VDDI before VSP/VSN, separate delays, reset pulse sequencing and reverse
-  power-down order. The current upstream panel candidate does not by itself
-  provide all these board power controls.
+- Linux 6.18 native MT6358 MFD, regulator, RTC and AUXADC support is the
+  preferred implementation baseline; do not fork it without a demonstrated
+  missing A13VE function.
+- Downstream PMIC API headers/sources and a vendor DTSI are staged under
+  `ports/linux-6.18/vendor/mt6358/`; they are reference material, not active
+  Kbuild sources. The vendor API bundle depends on private MediaTek/Samsung
+  PMIC-wrapper, battery/charger, SSPM and platform interfaces. Its
+  `pmic_api.c` is an empty placeholder.
+- The vendor DTSI's `&main_pmic` layout and interrupt identifiers have not
+  been reconciled with the exact upstream PMIC-wrapper and regulator binding.
+- A13VE rail names, voltage constraints, always-on policy, PMIC IRQ routing
+  and all consumer supplies remain to be mapped from board evidence.
 
-### Port decision
+### SM5714
 
-- Preserve upstream MT6358 and map actual A13VE regulators/interrupts to it.
-- Trace the S2MPB03 devices and every camera rail independently.
-- Port SM5714 subfunctions separately (flash LED, charger/fuel gauge, Type-C/PD)
-  only when register maps and exact vendor source are available.
-- Implement KTZ8864 as its own exact I2C/regmap/backlight/bias driver after
-  obtaining its register definitions and sequencing. No KTZ8866 alias.
-- Keep the DTS nodes disabled where provider identity, wiring or population
-  is not established.
+- Vendor MFD/IRQ, charger, fuel-gauge, MUIC/AFC/PDIC sources, headers,
+  Kconfig/Makefiles and DTS fragments are staged under
+  `ports/linux-6.18/vendor/sm5714/`.
+- These files are not a Linux 6.18 port and are not wired into upstream Kbuild.
+  They depend on Samsung-private MUIC, battery, PD and USB-notify APIs,
+  including `sec_charging_common.h`, `linux/battery/sec_pd.h`,
+  `linux/muic/common/muic.h` and private MFD headers.
+- MFD child registration, IRQ domain, regmap/I2C access, power-supply
+  properties, USB role-switch/TCPC integration, LED-class integration,
+  probe/remove and error-unwind paths need separate API adaptation.
+- The captured vendor board evidence includes SM5714 at I2C3/0x49 and AP
+  GPIO7 IRQ. The staged downstream fragment's separate USB-PD node at
+  I2C0/0x33 and GPIO0 must be reconciled against the board overlay before use.
+- Charger is explicitly disabled in the captured reference DTS. Do not enable
+  charger, fuel-gauge, MUIC or PD nodes merely because vendor source exists.
 
-Status: **MT6358 upstream baseline identified; SM5714 and KTZ8864 ports pending**.
+### KTZ8864 and board power
+
+- KTZ8864 remains a distinct unported device; do not bind the upstream KTZ8866
+  driver as a substitute.
+- Preserve external S2MPB03 camera rails and panel bias sequencing as separate
+  board resources; do not relabel them as MT6358 rails.
+
+Status: **MT6358 upstream reuse path identified; A13VE rail/IRQ integration
+pending. SM5714 sources staged only; 6.18 API port and Kbuild/DTS integration
+pending. See [MT6358/SM5714 port audit](MT6358_SM5714_LINUX_618_PORT_AUDIT.md).**
 
 ## 3. S5KJN1 / GC02M1 camera and MT6768 CSI/ISP
 
