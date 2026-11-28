@@ -54,7 +54,10 @@ The inspected defconfig declares:
   deliberate 6.18 bootargs policy, not blind copying.
 - The DTS includes downstream MediaTek headers and generated autoconf
   headers. Those are not directly compatible with upstream bindings and
-  require a dependency/API audit before any DTS port.
+  require a dependency/API audit before any DTS port. The Linux 6.18 research
+  tree's `mt6769t-xiaomi-common.dtsi` identifies itself as Xiaomi lancelot and
+  shares the same conservative memory size; that is a useful SoC comparison,
+  not an A13VE board description.
 
 ## Wi-Fi / connectivity mismatch — high priority
 
@@ -67,8 +70,12 @@ Observed in the same pinned source:
   6768 and 6765.
 
 This is a concrete configuration inconsistency, not yet a proven runtime bug.
-Trace all chip-ID-dependent branches and compare against the actual CONNSYS
-hardware/revision before changing the value. Also verify BTIF transport,
+The vendor tree contains both `common_main/platform/mt6768.c` and
+`mt6765.c`, plus matching debug tables, so both platform implementations are
+present. The Gen4m Makefile has separate `WLAN_CHIP_ID` branches for 6768 and
+6765; the parent Makefile currently selects 6765. Trace the exact compile-time
+branches and resulting register/firmware behavior against the actual CONNSYS
+hardware/revision before changing the value. Do not silently leave this mismatch. Also verify BTIF transport,
 firmware, EMI/shared-memory setup and the required vendor modules.
 
 ## Camera and display
