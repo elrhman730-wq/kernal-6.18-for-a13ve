@@ -49,5 +49,3 @@ new file mode 100644
 +		/* Bootloader-provided bootargs must be preserved and verified. */
 +	};
 +};
---
-2.43.0
