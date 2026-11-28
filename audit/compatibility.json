@@ -7,11 +7,11 @@
     "version": "6.18.0"
   },
   "reference": {
-    "repository": "SavedByLight-WIP/android_kernel_samsung_a13ve_mt6768",
-    "ref": "a4a0eb7c1b6c84f614ac2671f1bb4da6828de6ad",
-    "subdirectory": "kernel",
-    "version": "4.19.191",
-    "commit": "a4a0eb7c1b6c84f614ac2671f1bb4da6828de6ad"
+    "repository": "AlfCraft07/android_kernel_samsung_mt6768-k419",
+    "ref": "legion-mt6768",
+    "commit": "27c5f42442b993197b3a52a1a549d245da68d8b0",
+    "subdirectory": ".",
+    "version": "4.19.325"
   },
   "critical_gates": {
     "source_commit_pinned": "pass",
