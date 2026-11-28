@@ -1,1 +1,42 @@
-# kernal-6.18-for-a13ve
+# Galaxy A13 (SM-A137F / MT6768) — Linux 6.18 bring-up
+
+> **Status: bring-up scaffold only. Not a bootable kernel. Do not flash.**
+
+This repository tracks a device-specific Linux 6.18 port. Source provenance,
+static compatibility evidence, build validation, and real-device validation are
+separate gates. A successful compiler run is not proof that the phone can boot
+or that its peripherals work.
+
+## Pinned inputs
+
+- Mainline base: `mt6768-mainline/linux`, commit
+  `c75a6bdd2a48359f1f099e5dc26859a4e8a6613d` (Linux 6.18.0).
+- Device reference: `SavedByLight-WIP/android_kernel_samsung_a13ve_mt6768`,
+  branch `master`; `kernel/Makefile` identifies Linux 4.19.191.
+- Research notes: `hataketsu/mt6768-mainline-notes`. These concern other
+  MT6768-family hardware and are not an A13 device port.
+
+## Safety rules
+
+1. Never copy another device's DTS, memory map, boot arguments, panel, camera,
+   touch, Wi-Fi, or power configuration without A13VE-specific evidence.
+2. Every imported driver needs Kconfig/Makefile wiring, API adaptation,
+   dependencies, firmware requirements, and recorded runtime validation.
+3. No flashable release while any critical audit is pending or failed.
+4. A successful compile does not prove boot, camera, Wi-Fi, modem, charging,
+   suspend, or peripheral support.
+5. Preserve the stock boot image and a tested recovery path for hardware tests.
+
+## Bring-up stages
+
+1. Source integrity and exact version checks.
+2. Inventory A13VE 4.19 DTS, defconfig, drivers, and vendor interfaces.
+3. Compare Linux 6.18 APIs and available MTK upstream drivers.
+4. Port A13VE-specific DTS and only drivers supported by evidence.
+5. Run static compatibility gates and build tests.
+6. Validate boot and each hardware block on the actual SM-A137F.
+7. Package AnyKernel3 only after device-validation sign-off.
+
+See [docs/PORTING_STATUS.md](docs/PORTING_STATUS.md),
+[docs/COMPATIBILITY_MATRIX.md](docs/COMPATIBILITY_MATRIX.md), and
+[docs/SOURCE_PROVENANCE.md](docs/SOURCE_PROVENANCE.md).
