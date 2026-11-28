@@ -1,0 +1,218 @@
+# A13VE Linux 6.18 driver-port progress — source audit
+
+This is a source-level progress record. It does not claim that a driver is
+ported, compiled, or operational. Build/test workflows remain disabled by
+request until all driver groups are ready.
+
+Pinned target: `mt6768-mainline/linux`
+`c75a6bdd2a48359f1f099e5dc26859a4e8a6613d` (Linux 6.18.0).
+
+Pinned vendor reference: `AlfCraft07/android_kernel_samsung_mt6768-k419`
+`27c5f42442b993197b3a52a1a549d245da68d8b0` (4.19.325).
+
+## 1. Novatek NT36523 SPI touchscreen
+
+### Confirmed vendor-side facts
+
+- The source is under
+  `reference/4.19.325/device-drivers/drivers/input/touchscreen/novatek/nt36523_spi/`.
+- `nt36xxx.c` is 111,755 bytes and contains Samsung SEC input integration,
+  global singleton state, legacy GPIO APIs, vendor SPI controller data,
+  panel/LCD-ID callbacks, factory/proc interfaces, firmware update, watchdog
+  recovery and custom suspend/low-power paths.
+- `nt36xxx.h` directly includes Samsung `sec_input.h`, optional MediaTek
+  `mt_spi.h`, and old SPI platform data. The old driver is not a portable
+  Linux 6.18 driver as-is.
+- SPI protocol uses 0xFF page selection, a 7-bit register offset, read/write
+  command bit handling and an extra read status/dummy byte. Reads check the
+  returned status byte and retry up to three times.
+- Touch report data is not the simple six-byte generic Novatek report assumed
+  by the upstream NT36672A driver: the vendor source declares a 65-byte
+  checksum packet, parses Samsung-specific coordinate records and carries
+  additional status/proximity/gesture payload.
+- Firmware upload parses NVT partition metadata, uploads ILM/DLM and overlay
+  partitions in chunks, programs checksums, then waits for controller reset
+  state. This behavior must be preserved with strict firmware bounds checks.
+- The vendor memory-map header contains NT36528, NT36526, NT36675, NT36672A,
+  NT36772, NT36525 and NT36676F tables. The exact map selected by the A13VE
+  NT36523 controller must be proven from chip trim/PID logic; a similar model
+  name is not sufficient.
+- Vendor DT uses firmware names
+  `tsp_novatek/nt36672_a13ve_csot.bin` and
+  `tsp_novatek/nt36672_a13ve_csot_mp.bin`, with LCD ID 0x4bf240. The
+  firmware binaries are not in the checked-in source snapshot.
+
+### Linux 6.18 comparison
+
+The pinned 6.18 tree already has a generic Novatek core and SPI transport:
+`drivers/input/touchscreen/novatek-nvt-ts-core.c`,
+`novatek-nvt-ts-spi.c`, and `novatek-nvt-ts.h`.
+The SPI driver only advertises `novatek,nt36672a-ts` and supplies an
+NT36672A memory map. Its generic core expects a different parameter block
+and six-byte-per-contact report format. Therefore it cannot safely be enabled
+for the A13VE NT36523 node by changing only the compatible string.
+
+### Port decision
+
+- Reuse the upstream SPI/regmap transport pattern only after reconciling its
+  wire framing with the vendor's 0xFF page protocol.
+- Add an NT36523-specific chip-data/memory-map and report parser only after
+  the exact controller PID, memory map, firmware metadata and report format
+  are established from the vendor code.
+- Replace the global singleton with per-device state; use devm resources,
+  descriptor GPIOs, regulator_bulk APIs, threaded IRQ and Linux 6.18 PM.
+- Remove Samsung factory/proc/secure-touch dependencies from the core. Keep
+  optional factory diagnostics isolated behind a separately designed ABI.
+- Do not add an active OF compatible or enable a DTS node until the exact
+  protocol and firmware are established.
+
+Status: **source audit complete; actual 6.18 NT36523 port remains pending**.
+
+## 2. MT6358 / SM5714 / KTZ8864 and board power
+
+### Confirmed
+
+- The pinned 6.18 tree contains MT6358 MFD IRQ handling, regulator support,
+  PMIC DTSI and poweroff support. Reuse these upstream implementations where
+  the A13VE PMIC wrapper and interrupt wiring match.
+- The vendor A13VE camera DTS uses external S2MPB03 regulator rails for
+  several camera supplies in addition to MT6358 rails. These S2MPB03 supplies
+  cannot be replaced by guessed MT6358 regulator labels.
+- The board reference has an SM5714 flash-LED subnode at I2C3 address 0x49,
+  with flash-enable GPIO159 and torch-enable GPIO110. It is not a complete
+  SM5714 charger/fuel-gauge/USB-PD description.
+- The vendor common DTS has an AW88230 amplifier node at I2C6/0x34; this is
+  not a PMIC function.
+- The pinned upstream tree has no SM5714-specific driver and no KTZ8864 driver.
+  It has a KTZ8866 driver, but that is a different part and must not be bound
+  to KTZ8864.
+- The A13VE LCD power sequence is explicit in the vendor panel DTS:
+  VDDI before VSP/VSN, separate delays, reset pulse sequencing and reverse
+  power-down order. The current upstream panel candidate does not by itself
+  provide all these board power controls.
+
+### Port decision
+
+- Preserve upstream MT6358 and map actual A13VE regulators/interrupts to it.
+- Trace the S2MPB03 devices and every camera rail independently.
+- Port SM5714 subfunctions separately (flash LED, charger/fuel gauge, Type-C/PD)
+  only when register maps and exact vendor source are available.
+- Implement KTZ8864 as its own exact I2C/regmap/backlight/bias driver after
+  obtaining its register definitions and sequencing. No KTZ8866 alias.
+- Keep the DTS nodes disabled where provider identity, wiring or population
+  is not established.
+
+Status: **MT6358 upstream baseline identified; SM5714 and KTZ8864 ports pending**.
+
+## 3. S5KJN1 / GC02M1 camera and MT6768 CSI/ISP
+
+### Confirmed board evidence
+
+The vendor camera project labels the board M22-LTE and maps:
+- camera0 / rear wide: S5KJN1, MCLK GPIO99, reset GPIO102;
+- camera1 / front: S5K4HAYXF, MCLK GPIO103, reset GPIO104;
+- camera2 / rear ultrawide: GC5035U;
+- camera3 / depth: GC02M1B;
+- camera4 / macro: GC02M1.
+
+The vendor DTS provides camera power, MCLK, reset, I2C and EEPROM topology.
+It also declares EEPROM addresses 0x50 and 0x52 and AF at 0x18, plus multiple
+camera I2C controllers. Those values must be checked against the actual
+SM-A137F module variant before making active upstream nodes.
+
+The archive has complete-looking sensor source/header/setfile for S5KJN1 and
+GC02M1. The S5K4HAYXF, GC5035U and GC02M1B files explicitly include dummy
+implementations; they are not usable sensor drivers.
+
+### Linux 6.18 comparison
+
+The pinned upstream tree has MT6768 CAM clock support but no matching
+MT6768 camera/CSI/SENINF/ISP implementation under the expected MediaTek
+camera framework paths, and no S5KJN1 or GC02M1 sensor drivers. Generic
+V4L2 sensor drivers alone cannot create the missing CAMSYS/CSI/ISP pipeline.
+
+### Port decision
+
+- First map the MT6768 camera register blocks, interrupts, clocks, resets,
+  power domains, larbs/SMI and IOMMU from the vendor source to 6.18.
+- Build the CAMSYS/CSI receiver and ISP plumbing as V4L2/media-controller
+  components before registering sensor endpoints.
+- Port only the real S5KJN1 and GC02M1 sensor drivers to V4L2 subdevices;
+  preserve mode tables and verify their provenance.
+- Do not promote dummy sensors to supported status.
+- Translate camera rail/reset/MCLK sequences and media graph endpoints from
+  A13VE-specific evidence; leave unverified module variants disabled.
+
+Status: **board inventory and power/clock topology extracted; CSI/ISP and
+sensor V4L2 ports pending**.
+
+## 4. MT6768 ASoC and AW88230
+
+- Vendor board DTS places AW88230 at I2C6/0x34, IRQ GPIO112, and attaches it
+  to the MediaTek speaker-codec sound node.
+- The generic upstream tree has MT6768 audio clock support and MT6358 codec
+  foundations, but no exact A13VE machine card or AW88230 match was identified.
+- The AW88261 driver is not evidence of AW88230 register/protocol compatibility.
+- Port requires AFE memif/DAI/DSP/SCP dependencies, machine DAI links, widgets,
+  routes, headset/accdet and exact AW88230 amplifier register/firmware handling.
+- Keep the speaker amplifier node disabled until its exact compatible and
+  ASoC component driver exist.
+
+Status: **board wiring extracted; MT6768 ASoC machine/AFE and AW88230 ports pending**.
+
+## 5. Wi-Fi / Bluetooth / GNSS
+
+- Vendor source audit records MediaTek CONNSYS Gen4m / MT6631-family references
+  and a WLAN chip-ID 6765 versus platform 6768 discrepancy.
+- The pinned 6.18 tree has no MT6631 or MediaTek CONNSYS implementation in
+  the audited paths. A generic MT76 driver is not a substitute for this
+  vendor transport/firmware/shared-memory contract.
+- Need exact combo-chip ID/revision, bus transport, firmware/calibration files,
+  CONNSYS power/clock/IRQ sequence and separate BT HCI/GNSS interfaces.
+- Keep WLAN/BT/GNSS disabled until the exact silicon and firmware ABI are
+  resolved. Do not fabricate firmware names or calibration data.
+
+Status: **chip family discrepancy recorded; actual connectivity stack pending**.
+
+## 6. MT6768 SPI host / DSI host / DTS
+
+- The upstream DSI host match table audited for this target does not include
+  MT6768. The upstream MIPI DSI PHY driver has SoC-specific match data and
+  must not be treated as MT6768 support merely because the generic framework
+  exists.
+- Port the MT6768 DSI host/PHY timing, PLL and reset logic into the upstream
+  DRM/MIPI-DSI and PHY frameworks. Vendor DDP code depends on old private
+  path manager, CMDQ and M4U interfaces and cannot be copied wholesale.
+- Confirm MT6768 SPI host controller registers, clocks, pinctrl, DMA and IRQ
+  behavior before adding a controller compatible. The Novatek driver must not
+  be made to depend on vendor `controller_data` structures.
+- The A13VE panel reference specifies CSOT NT36672C ID 0x4bf240, 1080x2408,
+  four DSI lanes and data rate 1125. The alternate BOE HX83112F has a different
+  panel ID and timing and must remain mutually exclusive.
+- The conservative DTB skeleton intentionally omits memory/reserved-memory
+  and active peripherals. It is not a bootable device tree.
+- Live FDT/DTBO selection, memory map, bootargs, pinmux and power providers
+  remain prerequisites for an accurate board DTS.
+
+Status: **DTS evidence indexed; MT6768 SPI/DSI host and complete board DTS
+remain pending**.
+
+## Overall status
+
+| Workstream | Current state |
+|---|---|
+| Novatek NT36523 SPI | Source/API audit; no complete 6.18 driver yet |
+| MT6358 | Reuse upstream baseline; A13VE rail map pending |
+| SM5714 | No upstream driver; exact vendor port pending |
+| KTZ8864 | No upstream driver; exact part port pending |
+| S5KJN1 / GC02M1 | Vendor source exists; V4L2 conversion pending |
+| CSI / ISP | MT6768 framework port pending |
+| ASoC / AW88230 | Board wiring known; driver/card pending |
+| Wi-Fi / BT / GNSS | Chip identity and firmware ABI unresolved |
+| SPI / DSI hosts | MT6768-specific host/PHY ports pending |
+| DTS | Conservative skeleton only; not bootable |
+
+No tests/builds were run to produce this source audit. The workflow remains
+manual-only with its build job disabled. Do not enable hardware nodes or
+publish a flashable image until the relevant drivers and board resources are
+actually implemented and reviewed.
