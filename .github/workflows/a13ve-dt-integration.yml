@@ -50,19 +50,16 @@ jobs:
           echo "NT36523 vendor sources staged in Linux 6.18 tree; not enabled or compiled yet."
           echo "Samsung sec_input/notifier/secure-touch APIs still require a dedicated 6.18 compatibility port."
 
-      - name: Stage A13VE MT6358 and SM5714 power-driver references
+      - name: Verify native Linux 6.18 MT6358 framework sources
         run: |
           set -euxo pipefail
-          root="linux/drivers/staging/a13ve-vendor/power"
-          mkdir -p "$root"
-          cp -a ports/linux-6.18/vendor/sm5714 "$root/"
-          cp -a ports/linux-6.18/vendor/mt6358 "$root/"
-          test -s "$root/sm5714/mfd/sm5714_core.c"
-          test -s "$root/sm5714/charger/sm5714_charger.c"
-          test -s "$root/sm5714/fuelgauge/sm5714_fuelgauge.c"
-          test -s "$root/mt6358/misc-apis/pmic_common.c"
-          test -s "$root/mt6358/dts/mt6358.dtsi"
-          echo "Power driver sources staged for porting review; not wired into Kbuild."
+          grep -q '^config MFD_MT6397$' linux/drivers/mfd/Kconfig
+          grep -q '^config REGULATOR_MT6358$' linux/drivers/regulator/Kconfig
+          grep -q '^config RTC_DRV_MT6397$' linux/drivers/rtc/Kconfig
+          test -s linux/drivers/mfd/mt6397-core.c
+          test -s linux/drivers/mfd/mt6358-irq.c
+          test -s linux/drivers/regulator/mt6358-regulator.c
+          echo "Use the pinned upstream MT6358 MFD/regulator/RTC implementation; vendor PMIC API snapshots remain archival."
 
       - name: Audit A13VE MT6358 and SM5714 source inventory and board wiring
         run: |
