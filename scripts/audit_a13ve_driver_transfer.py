@@ -1,88 +1,71 @@
 #!/usr/bin/env python3
-"""Fail-closed source/API inventory for the A13VE touchscreen port.
+"""Audit the exact A13VE Novatek NT36523 SPI source transfer.
 
-This is deliberately an audit, not a compatibility claim. It checks the exact
-4.19 source and board declarations and records why the Novatek driver still
-needs a real Linux 6.18 SPI/input port.
+This checks source provenance and board wiring only. It deliberately does not
+claim that the Samsung 4.19 driver has been ported or built on Linux 6.18.
 """
 from pathlib import Path
+import hashlib
 import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-REF = ROOT / "reference/4.19.325"
-A13VE = REF / "arch/arm64/boot/dts/mediatek/a13ve"
-NVT = REF / "device-drivers/drivers/input/touchscreen/NT36672C"
+REF = ROOT / "reference/4.19.325/device-drivers/drivers/input/touchscreen/novatek/nt36523_spi"
+PORT = ROOT / "ports/linux-6.18/drivers/input/touchscreen/novatek/nt36523_spi"
+DTS = ROOT / "reference/4.19.325/arch/arm64/boot/dts/mediatek/a13ve/a13ve_eur_open_w00_r00.dts"
 
-REQUIRED = [
-    A13VE / "a13ve_eur_open_w00_r00.dts",
-    A13VE / "mt6769t.a13ve_eur_open.00.dtsi",
-    A13VE / "mt6769t-a13ve_common.dtsi",
-    A13VE / "display_lcd_a13ve_common.dtsi",
-    NVT / "nt36xxx.c",
-    NVT / "nt36xxx.h",
-    NVT / "nt36xxx_mem_map.h",
-    NVT / "nt36xxx_fw_update.c",
-    NVT / "nt36xxx_ext_proc.c",
-    NVT / "nt36xxx_mp_ctrlram.c",
-    NVT / "nt36xxx_mp_ctrlram.h",
-]
+FILES = (
+    "nt36xxx.c", "nt36xxx.h", "nt36xxx_mem_map.h",
+    "nt36xxx_fw_update.c", "nt36xxx_ext_proc.c",
+    "nt36xxx_sec_fn.c", "Makefile", "Kconfig",
+)
 
-def fail(message: str) -> None:
-    print(f"::error::{message}")
+def report(label: str, ok: bool) -> bool:
+    print(f"{'PASS' if ok else 'FAIL'}: {label}")
+    return ok
 
 def main() -> int:
-    missing = [str(p.relative_to(ROOT)) for p in REQUIRED if not p.is_file()]
-    if missing:
-        for item in missing:
-            fail(f"Missing pinned A13VE reference input: {item}")
+    ok = True
+    for name in FILES:
+        src, dst = REF / name, PORT / name
+        exists = src.is_file() and dst.is_file()
+        same = exists and hashlib.sha256(src.read_bytes()).digest() == hashlib.sha256(dst.read_bytes()).digest()
+        ok &= report(f"{name} transferred byte-identically from A13VE 4.19 reference", same)
+        if not same:
+            continue
+
+    if not all((PORT / name).is_file() for name in FILES):
+        print("BLOCKER: incomplete NT36523 source transfer")
         return 1
 
-    overlay = (A13VE / "a13ve_eur_open_w00_r00.dts").read_text(errors="replace")
-    common = (A13VE / "mt6769t-a13ve_common.dtsi").read_text(errors="replace")
-    nvt = (NVT / "nt36xxx.c").read_text(errors="replace")
-    header = (NVT / "nt36xxx.h").read_text(errors="replace")
-
+    driver = (PORT / "nt36xxx.c").read_text(errors="replace")
+    header = (PORT / "nt36xxx.h").read_text(errors="replace")
+    dts = DTS.read_text(errors="replace")
     checks = {
-        "Novatek SPI compatible in vendor driver": 'novatek,NVT-ts-spi' in header,
-        "A13VE overlay declares SPI4": bool(re.search(r"&spi4\s*\{", overlay)),
-        "A13VE overlay declares Novatek node": "novatek@0" in overlay,
-        "A13VE Novatek node is explicitly enabled": bool(re.search(
-            r"novatek@0\s*\{(?:(?!\n\s*\};).)*status\s*=\s*[\"']okay[\"']",
-            overlay, re.S)),
-        "A13VE CSOT panel ID present": "0x4bf240" in (A13VE / "display_lcd_a13ve_common.dtsi").read_text(errors="replace").lower(),
-        "Vendor driver uses SPI core": "#include <linux/spi/spi.h>" in header and "spi_sync(client" in nvt,
+        "Novatek NT36523 SPI OF compatible retained": 'novatek,NVT-ts-spi' in driver,
+        "SPI transfer path present": "spi_sync(" in driver,
+        "threaded IRQ/input multitouch path present": "request_threaded_irq" in driver and "input_mt_init_slots" in driver,
+        "A13VE SPI4 host enabled": bool(re.search(r"&spi4\s*\{[^}]*status\s*=\s*[\\"']okay[\\"']", dts, re.S)),
+        "A13VE Novatek node enabled": bool(re.search(r"novatek@0\s*\{(?:(?!\n\s*\};).)*status\s*=\s*[\\"']okay[\\"']", dts, re.S)),
+        "A13VE bus speed 9.6MHz": "spi-max-frequency = <9600000>" in dts,
+        "A13VE reset GPIO AP/pio/4": "SEC_GPIO_REF(AP,pio,4)" in dts,
+        "A13VE IRQ GPIO AP/pio/10": "SEC_GPIO_REF(AP,pio,10)" in dts,
+        "1080x2400 touch geometry retained": "TOUCH_DEFAULT_MAX_WIDTH 1080" in header and "TOUCH_DEFAULT_MAX_HEIGHT 2400" in header,
     }
-    for label, ok in checks.items():
-        print(f"{'PASS' if ok else 'FAIL'}: {label}")
-        if not ok:
-            fail(label)
+    for label, passed in checks.items():
+        ok &= report(label, passed)
 
-    # Guard against silently claiming that the vendor 4.19 driver is already
-    # a Linux 6.18 port. These are known downstream hooks that require removal
-    # or replacement in a proper port.
-    legacy = [
-        "struct mt_chip_conf",
-        "CONFIG_MTK_SPI",
-        "CONFIG_SPI_MT65XX",
-        "mtk_panel_ext.h",
-        "CONFIG_HAS_EARLYSUSPEND",
-        "CONFIG_DRM_MEDIATEK",
-    ]
-    found = [token for token in legacy if token in nvt or token in header]
-    print("Legacy vendor API dependencies requiring porting:")
-    for token in found:
+    legacy = []
+    for token in ("sec_input.h", "sec_cmd_init", "CONFIG_MTK_SPI", "mt_spi.h",
+                  "CONFIG_INPUT_SEC_SECURE_TOUCH", "CONFIG_SEC_PANEL_NOTIFIER"):
+        if token in driver or token in header or token in (PORT / "nt36xxx_sec_fn.c").read_text(errors="replace"):
+            legacy.append(token)
+    print("Linux 6.18 porting dependencies requiring adaptation:")
+    for token in legacy:
         print(f" - {token}")
-    if not found:
-        print(" - none detected (manual review still required)")
-
-    # The active board declaration is the Novatek SPI candidate. MIP4 and
-    # Himax alternatives must not be enabled by this audit or merged together.
-    print("DECISION: Novatek NT36672C SPI is the source-backed touchscreen port candidate.")
-    print("BLOCKER: adapt vendor-only SPI, threaded work, firmware, procfs and input APIs to 6.18.")
-    print("BLOCKER: confirm live DTB/DTBO and installed controller before enabling any node.")
-    print("STATUS: source inventory PASS is not driver-port or hardware validation.")
-    return 0 if all(checks.values()) else 1
+    print("STATUS: source transfer and board inventory only; not yet a Linux 6.18 buildable driver.")
+    print("NEXT: isolate Samsung sec_input/Samsung notifier hooks, port SPI/GPIO/PM APIs, then compile.")
+    return 0 if ok else 1
 
 if __name__ == "__main__":
     sys.exit(main())
