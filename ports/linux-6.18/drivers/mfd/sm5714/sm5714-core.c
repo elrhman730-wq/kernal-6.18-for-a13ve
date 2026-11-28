@@ -12,6 +12,8 @@
 #include <linux/i2c.h>
 #include <linux/interrupt.h>
 #include <linux/irq.h>
+#include <linux/ioport.h>
+#include <linux/property.h>
 #include <linux/irqdomain.h>
 #include <linux/mfd/core.h>
 #include <linux/module.h>
@@ -178,6 +180,7 @@ static irqreturn_t sm5714_irq_thread(int irq, void *data)
 {
 	struct sm5714 *sm = data;
 	u8 status[SM5714_NUM_GROUPS] = { 0 };
+	unsigned int masks[SM5714_NUM_GROUPS];
 	unsigned int source, i;
 	int ret;
 
@@ -199,12 +202,16 @@ static irqreturn_t sm5714_irq_thread(int irq, void *data)
 			return IRQ_NONE;
 	}
 
+	mutex_lock(&sm->irq_lock);
+	memcpy(masks, sm->irq_masks, sizeof(masks));
+	mutex_unlock(&sm->irq_lock);
+
 	for (i = 0; i < 37; i++) {
 		const struct sm5714_irq_map *map = &sm5714_irq_map[i];
 		unsigned int virq;
 
 		if ((status[map->group] & map->mask) ||
-		    (sm->irq_masks[map->group] & map->mask))
+		    (masks[map->group] & map->mask))
 			continue;
 
 		virq = irq_find_mapping(sm->irq_domain, i);
@@ -317,6 +324,7 @@ static int sm5714_probe(struct i2c_client *client)
 		goto err_domain;
 	}
 
+	sm->irq = irq;
 	i2c_set_clientdata(client, sm);
 	ret = devm_request_threaded_irq(dev, irq, NULL, sm5714_irq_thread,
 					IRQF_TRIGGER_LOW | IRQF_ONESHOT,
@@ -347,6 +355,7 @@ static void sm5714_remove(struct i2c_client *client)
 	struct sm5714 *sm = i2c_get_clientdata(client);
 
 	device_init_wakeup(&client->dev, false);
+	devm_free_irq(&client->dev, sm->irq, sm);
 	if (sm->irq_domain)
 		irq_domain_remove(sm->irq_domain);
 }
