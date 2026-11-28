@@ -22,7 +22,7 @@ EXPECTED = {
 }
 
 def git_blob_sha(data: bytes) -> str:
-    return sha1(b"blob " + str(len(data)).encode() + b"\\0" + data).hexdigest()
+    return sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
 
 def main() -> int:
     failures = []
