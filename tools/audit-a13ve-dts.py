@@ -20,8 +20,11 @@ if dts.is_file():
         errors.append("A13VE DTS must include the upstream mt6768.dtsi SoC description")
     if not re.search(r'\bmodel\s*=\s*"[^"]*SM-A137F', data):
         errors.append('model must identify the board as SM-A137F')
-    if not re.search(r'\bcompatible\s*=\s*"[^"]+"', data):
+    root = data.split("/ {", 1)[-1].split("\n};", 1)[0]
+    if not re.search(r'\bcompatible\s*=\s*"[^"]+"', root):
         errors.append("A13VE DTS is missing a root compatible property")
+    if "mediatek,mt6768" not in root:
+        errors.append('root compatible must include the SoC fallback "mediatek,mt6768"')
     if "generated/autoconf.h" in data:
         errors.append("Do not include generated/autoconf.h in an upstream DTS")
     if re.search(r'\b(?:irq_config|scp_feature_tbl|scp_mem_tbl)\s*=', data):
