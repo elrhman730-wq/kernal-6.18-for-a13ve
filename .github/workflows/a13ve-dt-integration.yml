@@ -105,8 +105,10 @@ jobs:
           set -euxo pipefail
           grep -q '^CONFIG_ARCH_MEDIATEK=y$' .config
           grep -q 'mt6768-samsung-a13ve.dtb' arch/arm64/boot/dts/mediatek/Makefile
-          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
-            arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
+          # Build DTBs through the top-level dtbs target. Passing the
+          # full arch/arm64/boot/dts/... path here is re-prefixed by the
+          # recursive Kbuild DT directory and produces a duplicated path.
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- dtbs
           test -s arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb
           dtc -I dtb -O dts arch/arm64/boot/dts/mediatek/mt6768-samsung-a13ve.dtb \
             > /tmp/a13ve-built.dts
