@@ -227,3 +227,21 @@ No tests/builds were run to produce this source audit. The workflow remains
 manual-only with its build job disabled. Do not enable hardware nodes or
 publish a flashable image until the relevant drivers and board resources are
 actually implemented and reviewed.
+
+
+## SM5714 MFD / charger / shared IRQ follow-up
+
+A dedicated source-level audit is recorded in
+[SM5714_MFD_CHARGER_IRQ_PORT_AUDIT.md](SM5714_MFD_CHARGER_IRQ_PORT_AUDIT.md).
+It maps the three I2C functions (charger/MFD 0x49, MUIC 0x25, FG 0x71),
+the global interrupt-source bits, the charger/MUIC/FG interrupt banks and
+the 38 logical nested IRQs. The A13VE board evidence maps the parent to
+I2C3 and AP GPIO7; the Samsung reference configures the parent interrupt
+active-low and threaded/oneshot.
+
+This is an audit milestone, not a completed driver port. The Linux 6.18
+MFD parent, managed multi-client/regmap ownership, multi-bank IRQ domain,
+MFD child IRQ resources and charger power_supply implementation remain
+unimplemented. The old implementation's global IRQ descriptors, legacy GPIO
+calls and Samsung-private battery/MUIC/PD APIs must not be copied unchanged.
+No Kbuild/config/DTS activation or build/test/CI was performed.
