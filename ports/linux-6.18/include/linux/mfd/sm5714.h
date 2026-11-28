@@ -16,7 +16,7 @@ struct sm5714 {
 	struct regmap *fg_regmap;
 	struct irq_domain *irq_domain;
 	struct mutex irq_lock;
-	u8 irq_masks[7];
+	unsigned int irq_masks[8];
 };
 
 #endif /* _LINUX_MFD_SM5714_H */
