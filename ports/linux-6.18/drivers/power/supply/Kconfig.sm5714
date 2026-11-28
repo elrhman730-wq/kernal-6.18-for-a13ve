@@ -1,0 +1,7 @@
+config CHARGER_SM5714
+	tristate "Silicon Mitus SM5714 charger status"
+	depends on MFD_SM5714 && POWER_SUPPLY
+	help
+	  Report SM5714 charger online, battery-present, status and health
+	  properties and propagate charger interrupts. This initial driver is
+	  read-only; it does not program charging current, voltage or OTG mode.
