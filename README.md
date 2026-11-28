@@ -11,10 +11,14 @@ or that its peripherals work.
 
 - Mainline base: `mt6768-mainline/linux`, commit
   `c75a6bdd2a48359f1f099e5dc26859a4e8a6613d` (Linux 6.18.0).
-- Device reference: `SavedByLight-WIP/android_kernel_samsung_a13ve_mt6768`,
-  branch `master`; `kernel/Makefile` identifies Linux 4.19.191.
+- Authoritative A13VE reference: `AlfCraft07/android_kernel_samsung_mt6768-k419`,
+  branch `legion-mt6768`, immutable commit
+  `27c5f42442b993197b3a52a1a549d245da68d8b0` (Linux 4.19.325).
+- The A13VE reference contains the board DTS at
+  `arch/arm64/boot/dts/mediatek/a13ve/a13ve_eur_open_w00_r00.dts`
+  and `arch/arm64/configs/a13ve_defconfig`.
 - Research notes: `hataketsu/mt6768-mainline-notes`. These concern other
-  MT6768-family hardware and are not an A13 device port.
+  MT6768-family hardware and are not A13VE board evidence.
 
 ## Safety rules
 
@@ -41,5 +45,6 @@ See [docs/PORTING_STATUS.md](docs/PORTING_STATUS.md),
 [docs/COMPATIBILITY_MATRIX.md](docs/COMPATIBILITY_MATRIX.md),
 [docs/SOURCE_PROVENANCE.md](docs/SOURCE_PROVENANCE.md),
 [docs/A13VE_REFERENCE_AUDIT.md](docs/A13VE_REFERENCE_AUDIT.md),
-[docs/MAINLINE_618_AUDIT.md](docs/MAINLINE_618_AUDIT.md), and
+[docs/MAINLINE_618_AUDIT.md](docs/MAINLINE_618_AUDIT.md),
+[docs/DTS_DEVICE_DRIVER_AUDIT.md](docs/DTS_DEVICE_DRIVER_AUDIT.md), and
 [docs/DEVICE_TEST_PLAN.md](docs/DEVICE_TEST_PLAN.md).
