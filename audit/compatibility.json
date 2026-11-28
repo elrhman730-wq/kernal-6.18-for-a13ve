@@ -15,6 +15,7 @@
   },
   "critical_gates": {
     "source_commit_pinned": "pass",
+    "static_dts_device_driver_inventory": "pass",
     "boot_chain_audit": "pending",
     "memory_reserved_regions_audit": "pending",
     "a13ve_device_tree_audit": "pending",
