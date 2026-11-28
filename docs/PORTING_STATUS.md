@@ -11,9 +11,9 @@
 | Live-device DTS / memory map validation | PENDING | Live FDT, DTBO selection, LK memory map |
 | NT36523 source transfer | PASS | Eight A13VE 4.19 driver/Kconfig/Makefile files copied byte-identically into `ports/linux-6.18/...`; CI stages them into Linux 6.18 tree |\n| NT36523 Linux 6.18 API port | BLOCKED | Samsung `sec_input`, secure-touch, panel-notifier and vendor SPI hooks need isolation/adaptation; not enabled or compiled yet |
 | MT6358 source/reference staging | PASS | Vendor PMIC API sources, headers and DTS captured under `ports/linux-6.18/vendor/mt6358`; upstream MFD/regulator/RTC references staged separately |
-| MT6358 Linux 6.18 integration | PARTIAL / AUDIT | Reuse native MT6358 MFD/regulator/RTC/AUXADC; A13VE PMIC-wrapper, IRQ and rail mapping pending; downstream API bundle is staging-only and not Kbuild-wired |
+| MT6358 Linux 6.18 integration | UPSTREAM BASELINE SELECTED | Use native MFD_MT6397, REGULATOR_MT6358 and RTC_DRV_MT6397; A13VE PMIC-wrapper, IRQ and rail mapping pending; downstream API bundle is not built |
 | SM5714 source staging | PASS | MFD/IRQ, charger, fuel-gauge, MUIC, Kconfig/Makefiles and DTS fragments staged under `ports/linux-6.18/vendor/sm5714` |
-| SM5714 Linux 6.18 API port | BLOCKED | Vendor MFD/IRQ/charger/fuel-gauge/MUIC/PD sources are staged only; Samsung-private battery/MUIC/PD/USB APIs need replacement and Kbuild/DTS integration is absent |
+| SM5714 MFD/charger/MUIC/PD port | BLOCKED | Legacy charger/MFD IRQ/MUIC/AFC/PD stack remains Samsung-private and is not wired into Kbuild; only the separate read-only fuel-gauge function has a new 6.18 driver |
 | A13VE power DTS audit | PASS (inventory only) | SM5714 MFD at I2C 0x49, IRQ AP/pio/7, USB-PD at 0x33 and fuel gauge enabled; charger node is explicitly disabled in the reference overlay; do not enable without battery-stack validation |\n| Driver/API dependency audit | IN PROGRESS | NT36672C panel candidate staged; NT36523 source transfer staged; KTZ8864/DSI and other subsystem ports remain incomplete |
 | Boot chain / image format audit | PENDING | Partition layout, header, cmdline, DTB/DTBO evidence |
 | A13VE defconfig port audit | PENDING | Reviewed 4.19-to-6.18 config mapping and required symbols |
