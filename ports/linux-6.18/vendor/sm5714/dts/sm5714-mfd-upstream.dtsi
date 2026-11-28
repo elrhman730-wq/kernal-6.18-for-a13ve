@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * A13VE SM5714 parent node for the Linux 6.18 MFD/IRQ driver.
+ * Kept disabled until the live board pinctrl/IRQ routing is validated.
+ */
+#include <dt-bindings/gpio/gpio.h>
+
+&i2c3 {
+	sm5714: pmic@49 {
+		compatible = "siliconmitus,sm5714mfd";
+		reg = <0x49>;
+		irq-gpios = <&pio 7 GPIO_ACTIVE_LOW>;
+		status = "disabled";
+	};
+};
