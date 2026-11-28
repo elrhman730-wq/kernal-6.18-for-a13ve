@@ -1,7 +1,8 @@
-# A13VE 4.19.191 reference audit
+# A13VE 4.19.325 reference audit
 
-Source inspected at immutable commit
-`a4a0eb7c1b6c84f614ac2671f1bb4da6828de6ad`.
+Authoritative source: `AlfCraft07/android_kernel_samsung_mt6768-k419`, branch `legion-mt6768`, immutable commit `27c5f42442b993197b3a52a1a549d245da68d8b0`. The root `Makefile` confirms Linux 4.19.325.
+
+The kernel source is at repository root; paths below omit any `kernel/` prefix.
 
 This is an inventory of facts observed in the reference tree, not a claim that
 these settings are already portable to Linux 6.18.
