@@ -135,7 +135,7 @@ static void sm5714_irq_unmask(struct irq_data *data)
 	struct sm5714 *sm = irq_data_get_irq_chip_data(data);
 	unsigned int hwirq = irqd_to_hwirq(data);
 
-	if (hwirq < 37)
+	if (hwirq < SM5714_NUM_IRQS)
 		sm->irq_masks[sm5714_irq_map[hwirq].group] &=
 			~sm5714_irq_map[hwirq].mask;
 }
