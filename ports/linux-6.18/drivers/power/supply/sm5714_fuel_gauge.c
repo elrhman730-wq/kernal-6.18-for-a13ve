@@ -11,6 +11,8 @@
 #include <linux/bits.h>
 #include <linux/devm-helpers.h>
 #include <linux/i2c.h>
+#include <linux/kernel.h>
+#include <linux/minmax.h>
 #include <linux/iio/consumer.h>
 #include <linux/module.h>
 #include <linux/mutex.h>
