@@ -57,3 +57,14 @@ and all power/USB ownership are ported and reviewed.
 The DT fragment is disabled. No live board node was enabled. The workflow's
 build job remains frozen by the existing project policy; no kernel build,
 DTB build, CI run or hardware test was started for this change.
+
+
+## Linux 6.18 staged implementation update
+
+The repository now contains the active port sources at:
+- `ports/linux-6.18/drivers/mfd/sm5714/sm5714-core.c`: managed MUIC/FG dummy clients, three regmaps (FG uses 16-bit little-endian values), device-ID checks, GPIO-descriptor parent IRQ, IRQ domain, charger MFD child resources and teardown.
+- `ports/linux-6.18/include/linux/mfd/sm5714.h`: shared parent state used by the charger child.
+- `ports/linux-6.18/drivers/power/supply/sm5714_charger.c`: read-only power_supply interface with status bits cross-checked against the vendor charger implementation and six nested charger IRQ notifications.
+- `scripts/prepare_a13ve_power.sh`: installs the MFD/charger sources and adds Kconfig/Kbuild entries; `scripts/configure_a13ve_618.sh` selects the symbols.
+
+A source review caught and fixed an IRQ-domain off-by-one in the nested IRQ unmask callback: hwirq 37 (FG low-voltage) is now included in the valid range. The driver still has no build or runtime validation; the DTS parent node remains disabled. The MFD parent owns 0x71, so the standalone FG node must remain disabled whenever this MFD parent is instantiated.
