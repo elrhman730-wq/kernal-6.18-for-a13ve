@@ -66,9 +66,9 @@ static int sm5714_charger_get_property(struct power_supply *psy,
 			val->intval = POWER_SUPPLY_STATUS_DISCHARGING;
 		break;
 	case POWER_SUPPLY_PROP_HEALTH:
-		if (status1 & BIT(2))
+		if (!(status1 & BIT(0)) && (status1 & BIT(2)))
 			val->intval = POWER_SUPPLY_HEALTH_OVERVOLTAGE;
-		else if (status1 & BIT(1))
+		else if (!(status1 & BIT(0)) && (status1 & BIT(1)))
 			val->intval = POWER_SUPPLY_HEALTH_UNDERVOLTAGE;
 		else
 			val->intval = POWER_SUPPLY_HEALTH_GOOD;
