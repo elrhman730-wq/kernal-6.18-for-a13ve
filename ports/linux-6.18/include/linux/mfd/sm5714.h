@@ -5,6 +5,7 @@
 #include <linux/irqdomain.h>
 #include <linux/mutex.h>
 #include <linux/regmap.h>
+#include <linux/types.h>
 
 struct device;
 
