@@ -126,9 +126,10 @@ jobs:
           #!/sbin/sh
           # Fail-closed CI artifact. No block device, slot or flash routine is
           # defined until the SM-A137F boot layout is verified on hardware.
-          ui_print "A13VE Linux 6.18 CI validation artifact"
-          ui_print "This package is NOT flashable."
-          abort "Refusing installation: A13VE boot/DTS/hardware validation is pending."
+          echo "A13VE Linux 6.18 CI validation artifact"
+          echo "This package is NOT flashable."
+          echo "Refusing installation: A13VE boot/DTS/hardware validation is pending."
+          exit 1
           AK3
           chmod 0755 AnyKernel3/anykernel.sh
           cat > AnyKernel3/BUILD-MANIFEST.txt <<'MANIFEST'
