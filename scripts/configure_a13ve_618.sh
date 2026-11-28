@@ -25,7 +25,7 @@ scripts/config --enable ARCH_MEDIATEK \
   --enable PINCTRL_MT6768 --enable GPIOLIB \
   --enable I2C --enable I2C_MT65XX --enable SPI --enable REGULATOR \
   --enable MMC --enable MMC_BLOCK --enable MMC_MTK --enable RTC_CLASS --enable RTC_DRV_MT6397 \
-  --enable MFD_MT6397 --enable REGULATOR_MT6358 \
+  --enable MFD_MT6397 --enable REGULATOR_MT6358 --enable BATTERY_SM5714 \
   --enable MTK_PMIC_WRAP --enable MTK_CMDQ --enable MTK_DEVAPC \
   --enable MTK_DVFSRC --enable MTK_INFRACFG --enable MTK_MMSYS \
   --enable MTK_IOMMU --enable MTK_SMI \
@@ -43,6 +43,7 @@ required=(
   CONFIG_PINCTRL_MT6768
   CONFIG_MFD_MT6397
   CONFIG_REGULATOR_MT6358
+  CONFIG_BATTERY_SM5714
   CONFIG_MTK_PMIC_WRAP
   CONFIG_MTK_IOMMU
   CONFIG_MTK_SMI
