@@ -26,6 +26,9 @@ panel-identification data. The Novatek touchscreen bus node itself is NT36523
 (`novatek,NVT-ts-spi`). Do not bind the LCD panel driver as the SPI touch
 controller or vice versa.
 
+
+**Important upstream gaps found in the pinned 6.18 tree:** the MediaTek DRM DSI host match table does not contain MT6768, and the MT65xx SPI host match table does not contain MT6768. Therefore the panel object compile does not mean the display can work, and the generic Novatek/Himax SPI touchscreen drivers cannot be brought up until the MT6768 DSI/SPI host paths are ported or proven compatible.
+
 ## Camera
 
 The A13VE defconfig selects these five camera names:
@@ -48,7 +51,10 @@ MT6768 camera/CSI/ISP pipeline.
 
 | Block | 4.19 evidence | 6.18 work required |
 |---|---|---|
-| SoC | MT6768; vendor defconfig selects `CONFIG_MTK_PLATFORM="mt6768"` | Validate upstream MT6768 clock, pinctrl, IOMMU, SMI, CMDQ, M4U, SCP and power-domain support; complete board DTS |
+| SoC | MT6768; vendor defconfig selects `CONFIG_MTK_PLATFORM="mt6768"` | Upstream MT6768 clocks, pinctrl, IOMMU, SMI, CMDQ, MMSYS and thermal blocks are selected for build; complete board DTS and runtime integration remain pending |
+| I2C | Vendor board has MT6768 I2C buses for PMIC, sensors and KTZ8864 | Upstream `I2C_MT65XX` has an exact `mediatek,mt6768-i2c` match; selected for build, bus/pinctrl DTS pending |
+| eMMC / SD / SDIO | Vendor board uses MTK MSDC storage controller | Upstream `MMC_MTK` has an exact `mediatek,mt6768-mmc` match; selected for build, storage node/tuning/regulators pending |
+| RTC | MT6358 PMIC RTC | Upstream `RTC_DRV_MT6397` has `mediatek,mt6358-rtc` match; selected for build, PMIC IRQ wiring pending |
 | PMIC | MT6358 selected in defconfig | Use upstream MT6358 MFD/regulator/RTC/codec support and verify exact rails/interrupt wiring |
 | Charger / fuel gauge | SM5714 MFD, USB-PD and fuel-gauge references in DTS; charger node is marked disabled in the captured DTS | Identify actual populated SM5714 functions and upstream-compatible drivers; never enable disabled node without board evidence |
 | Wi-Fi / Bluetooth / GPS | MediaTek CONNSYS 6768, MT6631 family selections in defconfig | Confirm exact RF/firmware interface and upstream support; proprietary vendor stack is not a drop-in Linux 6.18 driver |
