@@ -28,7 +28,7 @@ jobs:
         run: |
           git clone --filter=blob:none https://github.com/mt6768-mainline/linux.git kernel
           git -C kernel checkout --detach c75a6bdd2a48359f1f099e5dc26859a4e8a6613d
-          test "$(git -C kernel describe --always --dirty)" = "c75a6bdd2a48359f1f099e5dc26859a4e8a6613d"
+          test "$(git -C kernel rev-parse HEAD)" = "c75a6bdd2a48359f1f099e5dc26859a4e8a6613d"
 
       - name: Check and apply A13VE integration patch
         run: |
