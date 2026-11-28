@@ -1,0 +1,20 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+#ifndef _LINUX_MFD_SM5714_H
+#define _LINUX_MFD_SM5714_H
+
+#include <linux/irqdomain.h>
+#include <linux/mutex.h>
+#include <linux/regmap.h>
+
+struct device;
+
+struct sm5714 {
+	struct device *dev;
+	struct regmap *charger_regmap;
+	struct regmap *muic_regmap;
+	struct irq_domain *irq_domain;
+	struct mutex irq_lock;
+	u8 irq_masks[7];
+};
+
+#endif /* _LINUX_MFD_SM5714_H */
