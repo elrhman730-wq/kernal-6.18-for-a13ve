@@ -1,0 +1,15 @@
+config SND_SOC_MT6768
+	bool "MediaTek MT6768 ASoC/AFE support"
+	depends on ARCH_MEDIATEK && SND_SOC && OF && COMMON_CLK
+	select SND_SOC_MEDIATEK
+	select REGMAP_MMIO
+	select SND_SOC_GENERIC_DMAENGINE_PCM
+	help
+	  ASoC/AFE platform support for the MediaTek MT6768 used by Samsung A13VE.
+
+config SND_SOC_MT6768_MT6358
+	bool "Samsung A13VE MT6768 + MT6358 machine driver"
+	depends on SND_SOC_MT6768 && SND_SOC_MT6358 && SND_SOC_AW882308
+	help
+	  Machine driver for the Samsung A13VE MT6768 board with MT6358 codec
+	  and AW882308 external speaker amplifier.
