@@ -20,8 +20,10 @@ checks = {
     "A13VE GC02M1 vendor source retained for mode comparison": "imgsensor_info" in vg and "SENSOR_FEATURE" in vg,
     "S5KJN1 uses A13VE 26MHz MCLK and 721.5MHz link": "S5KJN1_MCLK_FREQ_26MHZ" in s5v and "721500000ULL" in s5v and bool(re.search(r"#define\s+S5KJN1_DATA_LANES\s+4", s5v)),
     "S5KJN1 modes match A13VE 4080x3060 and 8160x6120": ".width = 4080" in s5v and ".height = 3060" in s5v and ".width = 8160" in s5v and ".height = 6120" in s5v,
+    "S5KJN1 uses A13VE 4.19 register setfiles and rail order": "CCI_REG16(0x0710), 0x0200" in s5v and "DOVDD, DVDD, AFVDD, AVDD" in s5v,
     "GC02M1 uses A13VE 26MHz MCLK and 67.6MHz pixel rate": "26 * HZ_PER_MHZ" in gcv and "67600000LL" in gcv and "338000000LL" in gcv,
-    "GC02M1 includes A13VE DVDD rail and 10x gain limit": '"dvdd"' in gcv and "(10 * 1024)" in gcv,
+    "GC02M1 includes A13VE DVDD rail and 10x gain limit": '"dvdd"' in gcv and "(10 * 1024)" in gcv and "{ 4148, 6 }" in gcv and "{ 5696, 9 }" in gcv,
+    "GC02M1 uses A13VE register setfile and power order": "CCI_REG8(0xfc), 0x01" in gcv and "DOVDD, DVDD, AVDD" in gcv,
     "A13VE power sequence records S5KJN1 and GC02M1 rails": "SENSOR_DRVNAME_S5KJN1_MIPI_RAW" in power and "SENSOR_DRVNAME_GC02M1_MIPI_RAW" in power and "Vol_1050" in power,
 }
 failed = [k for k,v in checks.items() if not v]
