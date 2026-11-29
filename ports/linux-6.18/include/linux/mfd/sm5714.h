@@ -16,6 +16,7 @@ struct sm5714 {
 	struct regmap *muic_regmap;
 	struct regmap *fg_regmap;
 	struct irq_domain *irq_domain;
+	int irq;
 	struct mutex irq_lock;
 	unsigned int irq_masks[8];
 };
