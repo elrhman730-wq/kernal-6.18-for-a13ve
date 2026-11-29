@@ -317,8 +317,8 @@ void nvt_irq_enable(bool enable)
 }
 
 #if IS_ENABLED(CONFIG_SAMSUNG_TUI)
-extern int stui_spi_lock(struct spi_master *spi);
-extern int stui_spi_unlock(struct spi_master *spi);
+extern int stui_spi_lock(struct spi_controller *spi);
+extern int stui_spi_unlock(struct spi_controller *spi);
 
 static int nvt_stui_tsp_enter(void)
 {
@@ -327,7 +327,7 @@ static int nvt_stui_tsp_enter(void)
 
 	nvt_irq_enable(false);
 
-	ret = stui_spi_lock(ts->client->master);
+	ret = stui_spi_lock(ts->client->controller);
 	if (ret < 0) {
 		pr_err("[STUI] stui_spi_lock failed : %d\n", ret);
 		nvt_irq_enable(true);
@@ -342,7 +342,7 @@ static int nvt_stui_tsp_exit(void)
 	int ret = 0;
 	input_info(true, &ts->client->dev, ">> %s\n", __func__);
 
-	ret = stui_spi_unlock(ts->client->master);
+	ret = stui_spi_unlock(ts->client->controller);
 	if (ret < 0)
 		pr_err("[STUI] stui_spi_unlock failed : %d\n", ret);
 
