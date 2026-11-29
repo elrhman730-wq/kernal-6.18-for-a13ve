@@ -19,6 +19,22 @@ struct snd_soc_component;
 struct snd_soc_pcm_runtime;
 
 
+int mtk_afe_pcm_component_construct(struct snd_soc_component *component,
+					 struct snd_soc_pcm_runtime *rtd);
+void mtk_afe_pcm_component_destruct(struct snd_soc_component *component,
+				    struct snd_pcm *pcm);
+int mtk_afe_pcm_component_ioctl(struct snd_soc_component *component,
+				struct snd_pcm_substream *substream,
+				unsigned int cmd, void *arg);
+snd_pcm_uframes_t mtk_afe_pcm_component_pointer(
+				struct snd_soc_component *component,
+				struct snd_pcm_substream *substream);
+int mtk_afe_pcm_component_ack(struct snd_soc_component *component,
+			      struct snd_pcm_substream *substream);
+int mtk_afe_pcm_component_copy(struct snd_soc_component *component,
+			       struct snd_pcm_substream *substream, int channel,
+			       unsigned long pos, struct iov_iter *iter,
+			       unsigned long bytes);
 int mtk_afe_pcm_new(struct snd_soc_pcm_runtime *rtd);
 void mtk_afe_pcm_free(struct snd_pcm *pcm);
 
