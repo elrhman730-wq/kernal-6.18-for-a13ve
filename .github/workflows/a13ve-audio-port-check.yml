@@ -50,5 +50,5 @@ jobs:
         working-directory: linux
         run: |
           set -euxo pipefail
-          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- sound/soc/codecs/snd-soc-aw882308.o
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- sound/soc/codecs/aw882308.o
           test -s sound/soc/codecs/snd-soc-aw882308.o
