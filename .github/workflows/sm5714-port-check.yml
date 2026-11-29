@@ -1,4 +1,4 @@
-name: SM5714 Linux 6.18 port checks
+name: A13VE Linux 6.18 staged driver port checks
 
 on:
   workflow_dispatch:
@@ -7,10 +7,14 @@ on:
       - bringup/linux-6.18-base
     paths:
       - 'ports/linux-6.18/drivers/mfd/sm5714/**'
+      - 'ports/linux-6.18/drivers/input/touchscreen/novatek/nt36523_spi/**'
+      - 'porting/display/**'
       - 'ports/linux-6.18/drivers/power/supply/sm5714_*.c'
       - 'ports/linux-6.18/include/linux/mfd/sm5714.h'
       - 'scripts/check_sm5714_port.py'
       - 'scripts/prepare_a13ve_power.sh'
+      - 'scripts/prepare_a13ve_touch.sh'
+      - 'scripts/prepare_a13ve_display.sh'
       - '.github/workflows/sm5714-port-check.yml'
 
 permissions:
@@ -47,17 +51,84 @@ jobs:
       - name: Integrate SM5714 MFD, charger and fuel-gauge sources
         run: bash scripts/prepare_a13ve_power.sh "$GITHUB_WORKSPACE/linux"
 
-      - name: Configure minimum MT6768 build and SM5714 symbols
+      - name: Integrate A13VE Novatek NT36523 touchscreen and panel drivers
+        run: |
+          bash scripts/prepare_a13ve_touch.sh "$GITHUB_WORKSPACE/linux"
+          bash scripts/prepare_a13ve_display.sh "$GITHUB_WORKSPACE/linux"
+
+      - name: Configure minimum MT6768 build and staged driver symbols
         working-directory: linux
         run: |
           set -euxo pipefail
           make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- mt6768_defconfig
           scripts/config --enable I2C --enable GPIOLIB --enable POWER_SUPPLY --enable IIO \
-            --enable MFD_SM5714 --enable CHARGER_SM5714 --enable BATTERY_SM5714
+            --enable MFD_SM5714 --enable CHARGER_SM5714 --enable BATTERY_SM5714 \\
+            --enable INPUT --enable INPUT_TOUCHSCREEN --enable INPUT_MT --enable SPI \\
+            --enable GPIOLIB --enable REGULATOR --enable FW_LOADER --enable PROC_FS \\
+            --enable TOUCHSCREEN_NOVATEK_NT36523_SPI \\
+            --enable DRM --enable DRM_MIPI_DSI --enable BACKLIGHT_CLASS_DEVICE \\
+            --enable DRM_PANEL_SAMSUNG_A13VE_NT36672C
           make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
           grep -q '^CONFIG_MFD_SM5714=y$' .config
           grep -q '^CONFIG_CHARGER_SM5714=y$' .config
-          grep -q '^CONFIG_BATTERY_SM5714=y$' .config
+          grep -q '^CONFIG_BATTERY_SM5714=y
+
+      - name: Compile SM5714 parent, charger and fuel-gauge objects
+        working-directory: linux
+        run: |
+          set -euxo pipefail
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            drivers/mfd/sm5714-core.o \
+            drivers/power/supply/sm5714_charger.o \
+            drivers/power/supply/sm5714_fuel_gauge.o \
+            drivers/input/touchscreen/novatek/nt36523_spi/novatek_ts_nt36523.o \
+            drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+
+      - name: Verify all three driver objects
+        run: |
+          set -euxo pipefail
+          test -s linux/drivers/mfd/sm5714-core.o
+          test -s linux/drivers/power/supply/sm5714_charger.o
+          test -s linux/drivers/power/supply/sm5714_fuel_gauge.o
+          test -s linux/drivers/input/touchscreen/novatek/nt36523_spi/novatek_ts_nt36523.o
+          test -s linux/drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+ .config
+          grep -q '^CONFIG_TOUCHSCREEN_NOVATEK_NT36523_SPI=y
+
+      - name: Compile SM5714 parent, charger and fuel-gauge objects
+        working-directory: linux
+        run: |
+          set -euxo pipefail
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            drivers/mfd/sm5714-core.o \
+            drivers/power/supply/sm5714_charger.o \
+            drivers/power/supply/sm5714_fuel_gauge.o
+
+      - name: Verify all three driver objects
+        run: |
+          set -euxo pipefail
+          test -s linux/drivers/mfd/sm5714-core.o
+          test -s linux/drivers/power/supply/sm5714_charger.o
+          test -s linux/drivers/power/supply/sm5714_fuel_gauge.o
+ .config
+          grep -q '^CONFIG_DRM_PANEL_SAMSUNG_A13VE_NT36672C=y
+
+      - name: Compile SM5714 parent, charger and fuel-gauge objects
+        working-directory: linux
+        run: |
+          set -euxo pipefail
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            drivers/mfd/sm5714-core.o \
+            drivers/power/supply/sm5714_charger.o \
+            drivers/power/supply/sm5714_fuel_gauge.o
+
+      - name: Verify all three driver objects
+        run: |
+          set -euxo pipefail
+          test -s linux/drivers/mfd/sm5714-core.o
+          test -s linux/drivers/power/supply/sm5714_charger.o
+          test -s linux/drivers/power/supply/sm5714_fuel_gauge.o
+ .config
 
       - name: Compile SM5714 parent, charger and fuel-gauge objects
         working-directory: linux
