@@ -20,6 +20,10 @@
 
 #include <linux/delay.h>
 #include <linux/device.h>
+#include <linux/mutex.h>
+#include <linux/notifier.h>
+#include <linux/pinctrl/consumer.h>
+#include <linux/workqueue.h>
 #include <linux/input.h>
 #include <linux/of.h>
 #include <linux/spi/spi.h>
@@ -93,8 +97,8 @@ extern void stui_tsp_init(int (*stui_tsp_enter)(void), int (*stui_tsp_exit)(void
 
 
 //---Touch info.---
-#define TOUCH_DEFAULT_MAX_WIDTH 720
-#define TOUCH_DEFAULT_MAX_HEIGHT 1480
+#define TOUCH_DEFAULT_MAX_WIDTH 1080
+#define TOUCH_DEFAULT_MAX_HEIGHT 2408
 #define TOUCH_MAX_FINGER_NUM 10
 #define TOUCH_KEY_NUM 0
 #if TOUCH_KEY_NUM > 0
@@ -638,7 +642,7 @@ void nvt_ts_release_all_finger(struct nvt_ts_data *ts);
 void nvt_ts_early_resume(struct device *dev);
 int32_t nvt_ts_resume(struct device *dev);
 int32_t nvt_ts_suspend(struct device *dev);
-void read_tsp_info_onboot(void *);
+
 int nvt_sec_mp_parse_dt(struct nvt_ts_data *ts, const char *node_compatible);
 #if SEC_LPWG_DUMP
 int nvt_ts_lpwg_dump_buf_read(u8 *buf);
