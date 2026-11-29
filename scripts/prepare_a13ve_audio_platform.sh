@@ -8,7 +8,7 @@ mkdir -p "$DST/common_vendor" "$DST/vendor_headers"
 test -f "$KERNEL/sound/soc/mediatek/Kconfig"
 test -f "$KERNEL/sound/soc/mediatek/Makefile"
 find "$SRC/mt6768" -maxdepth 1 -type f ! -name Makefile -exec install -m 0644 {} "$DST/" \;
-find "$SRC/common" -maxdepth 1 -type f ! -name Makefile -exec install -m 0644 {} "$DST/common_vendor/" \;
+find "$SRC/common" -maxdepth 1 -type f ! -name Makefile ! -name mtk-afe-platform-driver.c ! -name mtk-afe-platform-driver.h ! -name mtk-afe-fe-dai.c ! -name mtk-afe-fe-dai.h ! -name mtk-base-afe.h ! -name mtk-btcvsd.c -exec install -m 0644 {} "$DST/common_vendor/" \;
 find "$SRC/audio_dsp" -maxdepth 1 -type f -exec install -m 0644 {} "$DST/vendor_headers/" \;
 find "$SRC/scp_spk" -maxdepth 1 -type f -exec install -m 0644 {} "$DST/vendor_headers/" \;
 find "$SRC/include" -maxdepth 1 -type f -exec install -m 0644 {} "$DST/vendor_headers/" \;
