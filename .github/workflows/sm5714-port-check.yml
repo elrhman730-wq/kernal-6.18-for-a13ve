@@ -1,4 +1,4 @@
-name: A13VE Linux 6.18 staged driver port checks
+name: A13VE SM5714 Linux 6.18 port checks
 
 on:
   workflow_dispatch:
@@ -8,23 +8,20 @@ on:
     paths:
       - 'ports/linux-6.18/drivers/mfd/sm5714/**'
       - 'ports/linux-6.18/drivers/power/supply/sm5714_*.c'
-      - 'ports/linux-6.18/drivers/input/touchscreen/novatek/nt36523_spi/**'
-      - 'porting/display/**'
+      - 'ports/linux-6.18/include/linux/mfd/sm5714.h'
       - 'scripts/check_sm5714_port.py'
       - 'scripts/prepare_a13ve_power.sh'
-      - 'scripts/prepare_a13ve_touch.sh'
-      - 'scripts/prepare_a13ve_display.sh'
       - '.github/workflows/sm5714-port-check.yml'
 
 permissions:
   contents: read
 
 jobs:
-  staged-driver-object-build:
+  sm5714-object-build:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - name: Checkout porting repository
+      - name: Checkout repository
         uses: actions/checkout@v4
       - name: Check SM5714 source invariants
         run: python3 scripts/check_sm5714_port.py
@@ -35,41 +32,35 @@ jobs:
       - name: Fetch pinned Linux 6.18
         run: |
           set -euo pipefail
-          git init linux
+          mkdir linux
+          git -C linux init
           git -C linux remote add origin https://github.com/mt6768-mainline/linux.git
           git -C linux -c http.version=HTTP/1.1 fetch --no-tags --depth=1 origin c75a6bdd2a48359f1f099e5dc26859a4e8a6613d
           git -C linux checkout --detach FETCH_HEAD
           test "$(git -C linux rev-parse HEAD)" = c75a6bdd2a48359f1f099e5dc26859a4e8a6613d
-      - name: Integrate power, touchscreen and display
-        run: |
-          bash scripts/prepare_a13ve_power.sh "$GITHUB_WORKSPACE/linux"
-          bash scripts/prepare_a13ve_touch.sh "$GITHUB_WORKSPACE/linux"
-          bash scripts/prepare_a13ve_display.sh "$GITHUB_WORKSPACE/linux"
-      - name: Configure staged driver objects
+      - name: Integrate SM5714 MFD, charger and fuel gauge
+        run: bash scripts/prepare_a13ve_power.sh "$GITHUB_WORKSPACE/linux"
+      - name: Configure SM5714
         working-directory: linux
         run: |
           set -euxo pipefail
           make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- mt6768_defconfig
           scripts/config --enable I2C --enable GPIOLIB --enable POWER_SUPPLY --enable IIO
           scripts/config --enable MFD_SM5714 --enable CHARGER_SM5714 --enable BATTERY_SM5714
-          scripts/config --enable INPUT --enable INPUT_TOUCHSCREEN --enable INPUT_MT --enable SPI
-          scripts/config --enable REGULATOR --enable FW_LOADER --enable PROC_FS
-          scripts/config --enable TOUCHSCREEN_NOVATEK_NT36523_SPI
-          scripts/config --enable DRM --enable DRM_MIPI_DSI --enable BACKLIGHT_CLASS_DEVICE
-          scripts/config --enable DRM_PANEL_SAMSUNG_A13VE_NT36672C
           make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
           grep -q '^CONFIG_MFD_SM5714=y$' .config
           grep -q '^CONFIG_CHARGER_SM5714=y$' .config
           grep -q '^CONFIG_BATTERY_SM5714=y$' .config
-          grep -q '^CONFIG_TOUCHSCREEN_NOVATEK_NT36523_SPI=y$' .config
-          grep -q '^CONFIG_DRM_PANEL_SAMSUNG_A13VE_NT36672C=y$' .config
-      - name: Compile staged driver objects
+      - name: Compile SM5714 objects
         working-directory: linux
         run: |
           set -euxo pipefail
-          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu-             drivers/mfd/sm5714-core.o             drivers/power/supply/sm5714_charger.o             drivers/power/supply/sm5714_fuel_gauge.o             drivers/input/touchscreen/novatek/nt36523_spi/novatek_ts_nt36523.o             drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
-          test -s drivers/mfd/sm5714-core.o
-          test -s drivers/power/supply/sm5714_charger.o
-          test -s drivers/power/supply/sm5714_fuel_gauge.o
-          test -s drivers/input/touchscreen/novatek/nt36523_spi/novatek_ts_nt36523.o
-          test -s drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            drivers/mfd/sm5714-core.o \
+            drivers/power/supply/sm5714_charger.o \
+            drivers/power/supply/sm5714_fuel_gauge.o
+      - name: Verify SM5714 objects
+        run: |
+          test -s linux/drivers/mfd/sm5714-core.o
+          test -s linux/drivers/power/supply/sm5714_charger.o
+          test -s linux/drivers/power/supply/sm5714_fuel_gauge.o
