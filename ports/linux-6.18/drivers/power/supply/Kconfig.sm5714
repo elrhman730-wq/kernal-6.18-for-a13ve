@@ -5,3 +5,12 @@ config CHARGER_SM5714
 	  Report SM5714 charger online, battery-present, status and health
 	  properties and propagate charger interrupts. This initial driver is
 	  read-only; it does not program charging current, voltage or OTG mode.
+
+config BATTERY_SM5714
+	tristate "Silicon Mitus SM5714 fuel gauge"
+	depends on I2C && IIO && POWER_SUPPLY
+	select REGMAP_I2C
+	help
+	  Read-only SM5714 fuel-gauge measurements through the power_supply
+	  framework. The gauge is a separate I2C function and must be described
+	  as its own device in firmware.
