@@ -12,10 +12,10 @@
 #include "mt6768-afe-common.h"
 #include "mt6768-afe-clk.h"
 
-#if !defined(CONFIG_FPGA_EARLY_PORTING)
 #if IS_ENABLED(CONFIG_MTK_IDLE)
 #include <mtk_idle.h>
 #endif
+#if IS_ENABLED(CONFIG_MTK_SPM_RESOURCE_REQ)
 #include <mtk_spm_resource_req.h>
 #endif
 
@@ -397,7 +397,7 @@ int mt6768_afe_dram_request(struct device *dev)
 		 __func__, afe_priv->dram_resource_counter);
 
 	mutex_lock(&mutex_request_dram);
-#if !defined(CONFIG_FPGA_EARLY_PORTING)
+#if IS_ENABLED(CONFIG_MTK_SPM_RESOURCE_REQ)
 	if (afe_priv->dram_resource_counter == 0)
 		spm_resource_req(SPM_RESOURCE_USER_AUDIO, SPM_RESOURCE_ALL);
 #endif
@@ -416,7 +416,7 @@ int mt6768_afe_dram_release(struct device *dev)
 
 	mutex_lock(&mutex_request_dram);
 	afe_priv->dram_resource_counter--;
-#if !defined(CONFIG_FPGA_EARLY_PORTING)
+#if IS_ENABLED(CONFIG_MTK_SPM_RESOURCE_REQ)
 	if (afe_priv->dram_resource_counter == 0)
 		spm_resource_req(SPM_RESOURCE_USER_AUDIO, SPM_RESOURCE_RELEASE);
 #endif
