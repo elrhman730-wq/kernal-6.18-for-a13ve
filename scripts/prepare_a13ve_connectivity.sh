@@ -10,6 +10,12 @@ mkdir -p "$KERNEL/drivers/misc/mediatek/base" "$KERNEL/include/linux"
 cp -a "$VENDOR/drivers/misc/mediatek/connectivity" "$KERNEL/drivers/misc/mediatek/"
 cp -a "$VENDOR/drivers/misc/mediatek/base/power" "$KERNEL/drivers/misc/mediatek/base/"
 cp -a "$VENDOR/drivers/misc/mediatek/include" "$KERNEL/drivers/misc/mediatek/"
+for dep in clkbuf/src eccci power_throttling pmic/include; do
+  if [ -d "$VENDOR/drivers/misc/mediatek/$dep" ]; then
+    mkdir -p "$KERNEL/drivers/misc/mediatek/$(dirname "$dep")"
+    cp -a "$VENDOR/drivers/misc/mediatek/$dep" "$KERNEL/drivers/misc/mediatek/$(dirname "$dep")/"
+  fi
+done
 if [ -d "$VENDOR/include/linux/mediatek" ]; then
   mkdir -p "$KERNEL/include/linux/mediatek"
   cp -a "$VENDOR/include/linux/mediatek/." "$KERNEL/include/linux/mediatek/"
