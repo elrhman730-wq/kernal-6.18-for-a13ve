@@ -57,7 +57,7 @@ static int mt6768_fe_startup(struct snd_pcm_substream *substream,
 	struct snd_soc_pcm_runtime *rtd = substream->private_data;
 	struct mtk_base_afe *afe = snd_soc_dai_get_drvdata(dai);
 	struct snd_pcm_runtime *runtime = substream->runtime;
-	int memif_num = rtd->cpu_dai->id;
+	int memif_num = snd_soc_rtd_to_cpu(rtd, 0)->id;
 	struct mtk_base_afe_memif *memif = &afe->memif[memif_num];
 	const struct snd_pcm_hardware *mtk_afe_hardware = afe->mtk_afe_hardware;
 	int ret;
@@ -2247,9 +2247,12 @@ static int mt6768_afe_pcm_platform_probe(struct snd_soc_component *platform)
 
 const struct snd_soc_component_driver mt6768_afe_component = {
 	.name = AFE_PCM_NAME,
-	.ops = &mtk_afe_pcm_ops,
-	.pcm_new = mtk_afe_pcm_new,
-	.pcm_free = mtk_afe_pcm_free,
+	.pcm_construct = mtk_afe_pcm_component_construct,
+	.pcm_destruct = mtk_afe_pcm_component_destruct,
+	.ioctl = mtk_afe_pcm_component_ioctl,
+	.pointer = mtk_afe_pcm_component_pointer,
+	.ack = mtk_afe_pcm_component_ack,
+	.copy = mtk_afe_pcm_component_copy,
 	.probe = mt6768_afe_pcm_platform_probe,
 };
 
