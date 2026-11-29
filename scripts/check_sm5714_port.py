@@ -16,6 +16,10 @@ ps_make = (root / "ports/linux-6.18/drivers/power/supply/Makefile.sm5714").read_
 
 checks = {
     "38 logical IRQs are declared": "#define SM5714_NUM_IRQS                38" in core,
+    "fuel-gauge low-voltage interrupt maps to hwirq 37": "[37] = { SM5714_FG_INT, BIT(0) }" in core,
+    "fuel-gauge child resource uses hwirq 37": 'DEFINE_RES_IRQ_NAMED(37, "fuel-gauge")' in core,
+    "charger interrupt resources use the vendor IRQ indices": all(x in core for x in ('DEFINE_RES_IRQ_NAMED(14, "vbus-pok")', 'DEFINE_RES_IRQ_NAMED(16, "charge-done")', 'DEFINE_RES_IRQ_NAMED(17, "topoff")')),
+    "fuel-gauge IRQ is read with the 16-bit mask lock protocol": "sm->irq_masks[SM5714_FG_INT] | BIT(7)" in core and "SM5714_FG_REG_INT_MASK" in core and "SM5714_FG_REG_INT," in core,
     "IRQ map contains every hwirq 0..37 exactly once": sorted(map(int, re.findall(r"^\s*\[(\d+)\]\s*=\s*\{", core, re.M))) == list(range(38)),
     "nested IRQ dispatch requires an asserted status bit": "if (!(status[map->group] & map->mask) ||" in core,
     "nested IRQ dispatch respects cached masks": "(masks[map->group] & map->mask))" in core,
