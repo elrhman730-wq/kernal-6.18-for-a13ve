@@ -96,30 +96,6 @@ const uint16_t gesture_key_array[] = {
 
 
 
-#if IS_ENABLED(CONFIG_SPI_MT65XX)
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0))
-const struct mtk_chip_config spi_ctrdata = {
-	.sample_sel = 0,
-
-	.cs_setuptime = 25,
-	.cs_holdtime = 0,
-	.cs_idletime = 0,
-	.tick_delay = 0,
-};
-#else
-const struct mtk_chip_config spi_ctrdata = {
-	.rx_mlsb = 1,
-	.tx_mlsb = 1,
-	.sample_sel = 0,
-
-	.cs_setuptime = 25,
-	.cs_holdtime = 0,
-	.cs_idletime = 0,
-	.deassert_mode = false,
-	.tick_delay = 0,
-};
-#endif
-#endif
 
 #if IS_ENABLED(CONFIG_INPUT_SEC_SECURE_TOUCH)
 static irqreturn_t nvt_ts_work_func(int irq, void *data);
