@@ -21,7 +21,7 @@ checks = {
     "A13VE source DTS identifies AW88230 at I2C6 address 0x34": "aw88230_amp: aw88230_amp@34" in dts and "reg = <0x34>" in dts and "sound-dai = <&aw88230_amp>" in dts,
     "MT6768 AFE PCM and MT6358 machine sources are staged": "mtk_mcdi_governor_hint.h" in mt6768 and "snd_soc_of_get_dai_link_codecs" in machine,
     "MT6768 speaker helper routes AW882308 DAI through DT": "MTK_SPK_AWINIC_AW882308" in spk and "aw882308-aif" in src and "MTK_SPK_AWINIC_AW882308_STR" in spkh,
-    "generic speaker_amp I2C helper does not steal AW882308 node": "#ifndef CONFIG_SND_SOC_AW882308" in spk and '"mediatek,speaker_amp"' not in spk.split("mtk_spk_match_table[]",1)[1].split("};",1)[0],
+    "generic speaker_amp I2C helper does not steal AW882308 node": '#ifndef CONFIG_SND_SOC_AW882308\n\t{.compatible = "mediatek,speaker_amp",}' in spk,
 }
 failed = [k for k,v in checks.items() if not v]
 for k,v in checks.items():
