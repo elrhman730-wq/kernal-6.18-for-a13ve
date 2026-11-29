@@ -37,7 +37,7 @@ if obj_line not in m:
     pos = m.find(marker)
     if pos < 0:
         raise SystemExit("ASoC codec object insertion point missing")
-    end = m.find("\\n", pos) + 1
+    end = m.find("\n", pos) + 1
     m = m[:end] + obj_line + m[end:]
 makefile.write_text(m)
 print("AW88230 ASoC Kconfig/Kbuild integration installed.")
