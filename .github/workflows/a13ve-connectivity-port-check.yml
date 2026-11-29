@@ -7,6 +7,7 @@ on:
       - bringup/linux-6.18-base
     paths:
       - 'scripts/prepare_a13ve_connectivity.sh'
+      - 'scripts/check_a13ve_connectivity_port.py'
       - 'ports/linux-6.18/vendor/mediatek-connectivity/**'
       - 'docs/A13VE-CONNECTIVITY-LINUX-6.18-PORT.md'
       - '.github/workflows/a13ve-connectivity-port-check.yml'
@@ -20,6 +21,8 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+      - name: Check MT6768 connectivity source provenance
+        run: python3 scripts/check_a13ve_connectivity_port.py
       - name: Install build dependencies
         run: |
           sudo apt-get update
