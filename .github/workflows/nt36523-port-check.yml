@@ -49,4 +49,8 @@ jobs:
         run: |
           set -euxo pipefail
           make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- drivers/input/touchscreen/novatek/nt36523_spi/
-          test -s drivers/input/touchscreen/novatek/nt36523_spi/novatek_ts_nt36523.o
+          test -s drivers/input/touchscreen/novatek/nt36523_spi/built-in.a
+          test -s drivers/input/touchscreen/novatek/nt36523_spi/nt36xxx.o
+          test -s drivers/input/touchscreen/novatek/nt36523_spi/nt36xxx_fw_update.o
+          test -s drivers/input/touchscreen/novatek/nt36523_spi/nt36xxx_ext_proc.o
+          test -s drivers/input/touchscreen/novatek/nt36523_spi/nt36xxx_linux_compat.o
