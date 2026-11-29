@@ -13,7 +13,9 @@
 #include "mt6768-afe-clk.h"
 
 #if !defined(CONFIG_FPGA_EARLY_PORTING)
+#if IS_ENABLED(CONFIG_MTK_IDLE)
 #include <mtk_idle.h>
+#endif
 #include <mtk_spm_resource_req.h>
 #endif
 
@@ -671,7 +673,7 @@ void mt6768_mck_disable(struct mtk_base_afe *afe, int mck_id)
 		clk_disable_unprepare(afe_priv->clk[m_sel_id]);
 }
 
-#if !defined(CONFIG_FPGA_EARLY_PORTING)
+#if !defined(CONFIG_FPGA_EARLY_PORTING) && IS_ENABLED(CONFIG_MTK_IDLE)
 enum {
 	aud_intbus_sel_26m = 0,
 	aud_intbus_sel_syspll_d1_d4,
@@ -742,7 +744,7 @@ int mt6768_init_clock(struct mtk_base_afe *afe)
 		return PTR_ERR(afe_priv->topckgen);
 	}
 
-#if !defined(CONFIG_FPGA_EARLY_PORTING)
+#if !defined(CONFIG_FPGA_EARLY_PORTING) && IS_ENABLED(CONFIG_MTK_IDLE)
 	mtk_idle_notifier_register(&mt6768_afe_idle_nfb);
 #endif
 
