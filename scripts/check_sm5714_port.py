@@ -7,6 +7,7 @@ import sys
 root = Path(__file__).resolve().parents[1]
 core = (root / "ports/linux-6.18/drivers/mfd/sm5714/sm5714-core.c").read_text()
 charger = (root / "ports/linux-6.18/drivers/power/supply/sm5714_charger.c").read_text()
+fuel_gauge = (root / "ports/linux-6.18/drivers/power/supply/sm5714_fuel_gauge.c").read_text()
 header = (root / "ports/linux-6.18/include/linux/mfd/sm5714.h").read_text()
 mfd_kconfig = (root / "ports/linux-6.18/drivers/mfd/Kconfig.sm5714").read_text()
 mfd_make = (root / "ports/linux-6.18/drivers/mfd/Makefile.sm5714").read_text()
@@ -24,11 +25,15 @@ checks = {
     "MFD charger child is registered": '"sm5714-charger"' in core and "mfd_add_devices(" in core,
     "three I2C function regmaps are represented": all(x in core for x in ("charger_regmap", "muic_regmap", "fg_regmap")),
     "charger power_supply child reports status": "devm_power_supply_register" in charger and "POWER_SUPPLY_PROP_STATUS" in charger,
+    "fuel gauge registers a battery power_supply": "devm_power_supply_register" in fuel_gauge and "POWER_SUPPLY_PROP_CAPACITY" in fuel_gauge,
+    "fuel gauge serializes SRAM address/data transactions": "mutex_lock(&fg->lock)" in fuel_gauge and "mutex_unlock(&fg->lock)" in fuel_gauge,
     "shared parent state exports all regmaps": all(x in header for x in ("charger_regmap", "muic_regmap", "fg_regmap")),
     "MFD Kconfig symbol exists": "config MFD_SM5714" in mfd_kconfig,
     "MFD object is wired to Kbuild": "obj-$(CONFIG_MFD_SM5714) += sm5714-core.o" in mfd_make,
     "charger Kconfig symbol exists": "config CHARGER_SM5714" in ps_kconfig,
     "charger object is wired to Kbuild": "obj-$(CONFIG_CHARGER_SM5714) += sm5714_charger.o" in ps_make,
+    "fuel-gauge Kconfig symbol exists": "config BATTERY_SM5714" in ps_kconfig,
+    "fuel-gauge object is wired to Kbuild": "obj-$(CONFIG_BATTERY_SM5714) += sm5714_fuel_gauge.o" in ps_make,
 }
 failed = [name for name, ok in checks.items() if not ok]
 for name, ok in checks.items():
