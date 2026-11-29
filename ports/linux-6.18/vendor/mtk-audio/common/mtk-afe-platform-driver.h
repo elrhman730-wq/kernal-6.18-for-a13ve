@@ -35,6 +35,7 @@ int mtk_afe_pcm_component_copy(struct snd_soc_component *component,
 			       struct snd_pcm_substream *substream, int channel,
 			       unsigned long pos, struct iov_iter *iter,
 			       unsigned long bytes);
+int mtk_afe_pcm_ack(struct snd_pcm_substream *substream);
 int mtk_afe_pcm_new(struct snd_soc_pcm_runtime *rtd);
 void mtk_afe_pcm_free(struct snd_pcm *pcm);
 
