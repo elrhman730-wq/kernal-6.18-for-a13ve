@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SM5714 fuel-gauge is an MFD child; the parent owns its 0x71 I2C regmap.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
