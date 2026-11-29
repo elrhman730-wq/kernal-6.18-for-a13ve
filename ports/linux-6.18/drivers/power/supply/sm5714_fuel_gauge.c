@@ -261,10 +261,10 @@ static int sm5714_fg_probe(struct platform_device *pdev)
 	if (ret)
 		return ret;
 
-	fg->regmap = devm_regmap_init_i2c(client, &sm5714_fg_regmap_config);
-	if (IS_ERR(fg->regmap))
-		return dev_err_probe(dev, PTR_ERR(fg->regmap),
-				     "failed to initialize regmap\n");
+	if (!sm || !sm->fg_regmap)
+		return dev_err_probe(dev, -EPROBE_DEFER,
+				     "SM5714 fuel-gauge regmap is unavailable\n");
+	fg->regmap = sm->fg_regmap;
 
 	ret = regmap_read(fg->regmap, SM5714_FG_REG_DEVICE_ID, &device_id);
 	if (ret)
