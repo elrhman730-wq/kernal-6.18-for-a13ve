@@ -61,7 +61,7 @@ jobs:
         run: |
           set -euxo pipefail
           make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
-            drivers/mfd/mt6397.o \
+            drivers/mfd/mt6397-core.o \
             drivers/regulator/mt6358-regulator.o \
             drivers/rtc/rtc-mt6397.o \
             drivers/mfd/sm5714-core.o \
@@ -69,7 +69,7 @@ jobs:
             drivers/power/supply/sm5714_fuel_gauge.o
       - name: Verify power objects
         run: |
-          test -s linux/drivers/mfd/mt6397.o
+          test -s linux/drivers/mfd/mt6397-core.o
           test -s linux/drivers/regulator/mt6358-regulator.o
           test -s linux/drivers/rtc/rtc-mt6397.o
           test -s linux/drivers/mfd/sm5714-core.o
