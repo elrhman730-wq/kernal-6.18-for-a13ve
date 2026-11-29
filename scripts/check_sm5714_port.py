@@ -29,7 +29,7 @@ checks = {
     "fuel gauge consumes the parent-owned regmap": "dev_get_drvdata(dev->parent)" in fuel_gauge and "fg->regmap = sm->fg_regmap" in fuel_gauge,
     "fuel gauge is a platform child, not a second I2C owner": "struct platform_driver sm5714_fg_driver" in fuel_gauge and "struct i2c_driver" not in fuel_gauge,
     "fuel gauge has no competing private regmap config": "static const struct regmap_config sm5714_fg_regmap_config" not in fuel_gauge,
-    "fuel gauge depends on the MFD parent": "depends on MFD_SM5714 && POWER_SUPPLY && IIO" in (ROOT / "scripts/prepare_a13ve_power.sh").read_text(),
+    "fuel gauge depends on the MFD parent": "depends on MFD_SM5714 && POWER_SUPPLY && IIO" in (root / "scripts/prepare_a13ve_power.sh").read_text(),
     "fuel gauge serializes SRAM address/data transactions": "mutex_lock(&fg->lock)" in fuel_gauge and "mutex_unlock(&fg->lock)" in fuel_gauge,
     "shared parent state exports all regmaps": all(x in header for x in ("charger_regmap", "muic_regmap", "fg_regmap")),
     "MFD Kconfig symbol exists": "config MFD_SM5714" in mfd_kconfig,
