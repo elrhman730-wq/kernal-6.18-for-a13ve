@@ -1,0 +1,83 @@
+name: A13VE MT6768 CONSYS WMT gen4m Linux 6.18 build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - bringup/linux-6.18-base
+    paths:
+      - 'scripts/prepare_a13ve_connectivity.sh'
+      - 'ports/linux-6.18/vendor/mediatek-connectivity/**'
+      - 'docs/A13VE-CONNECTIVITY-LINUX-6.18-PORT.md'
+      - '.github/workflows/a13ve-connectivity-port-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  connectivity-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex gcc-aarch64-linux-gnu libssl-dev libelf-dev libncurses-dev
+      - name: Fetch pinned Linux 6.18
+        run: |
+          set -euo pipefail
+          rm -rf linux
+          mkdir linux
+          git -C linux init
+          git -C linux remote add origin https://github.com/mt6768-mainline/linux.git
+          git -C linux -c http.version=HTTP/1.1 fetch --no-tags --depth=1 origin c75a6bdd2a48359f1f099e5dc26859a4e8a6613d
+          git -C linux checkout --detach FETCH_HEAD
+          test "$(git -C linux rev-parse HEAD)" = c75a6bdd2a48359f1f099e5dc26859a4e8a6613d
+      - name: Fetch pinned A13VE 4.19 connectivity source
+        run: |
+          set -euo pipefail
+          rm -rf vendor
+          mkdir vendor
+          git -C vendor init
+          git -C vendor remote add origin https://github.com/AlfCraft07/android_kernel_samsung_mt6768-k419.git
+          git -C vendor -c http.version=HTTP/1.1 fetch --filter=blob:none --no-tags --depth=1 origin 27c5f42442b993197b3a52a1a549d245da68d8b0
+          git -C vendor sparse-checkout init --cone
+          git -C vendor sparse-checkout set \
+            drivers/misc/mediatek/connectivity \
+            drivers/misc/mediatek/base/power \
+            drivers/misc/mediatek/include \
+            drivers/misc/mediatek/clkbuf/src \
+            drivers/misc/mediatek/eccci \
+            drivers/misc/mediatek/power_throttling \
+            drivers/misc/mediatek/pmic/include \
+            include/linux/mediatek
+          git -C vendor checkout --detach FETCH_HEAD
+          test "$(git -C vendor rev-parse HEAD)" = 27c5f42442b993197b3a52a1a549d245da68d8b0
+      - name: Stage MT6768 CONSYS, WMT, WLAN, BT and GPS source
+        run: bash scripts/prepare_a13ve_connectivity.sh "$GITHUB_WORKSPACE/linux" "$GITHUB_WORKSPACE/vendor"
+      - name: Configure MT6768 combo connectivity
+        working-directory: linux
+        run: |
+          set -euxo pipefail
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- mt6768_defconfig
+          scripts/config --enable BT --enable CFG80211 --enable WIRELESS_EXT --enable WEXT_PRIV
+          scripts/config --enable MTK_COMBO --enable MTK_COMBO_CHIP_CONSYS_6768
+          scripts/config --enable MTK_COMBO_COMM --enable MTK_COMBO_COMM_UART
+          scripts/config --enable MTK_COMBO_BT --enable MTK_COMBO_BT_HCI
+          scripts/config --enable MTK_COMBO_GPS --enable MTK_COMBO_WIFI
+          scripts/config --set-str MTK_COMBO_PLAT_PATH mt6768
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig MTK_PLATFORM=mt6768
+          grep -q '^CONFIG_MTK_COMBO=y$' .config
+          grep -q '^CONFIG_MTK_COMBO_CHIP_CONSYS_6768=y$' .config
+          grep -q '^CONFIG_MTK_COMBO_WIFI=y$' .config
+          grep -q '^CONFIG_MTK_COMBO_BT=y$' .config
+          grep -q '^CONFIG_MTK_COMBO_GPS=y$' .config
+      - name: Compile MT6768 connectivity stack
+        working-directory: linux
+        env:
+          MTK_PLATFORM: mt6768
+          TARGET_BUILD_VARIANT: user
+        run: |
+          set -euxo pipefail
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- MTK_PLATFORM=mt6768 drivers/misc/mediatek/connectivity/
