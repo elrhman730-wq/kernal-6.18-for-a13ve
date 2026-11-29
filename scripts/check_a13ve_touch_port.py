@@ -6,6 +6,7 @@ import sys
 root = Path(__file__).resolve().parents[1]
 base = root / "ports/linux-6.18/drivers/input/touchscreen/novatek/nt36523_spi"
 core = (base / "nt36xxx.c").read_text(errors="replace")
+firmware = (base / "nt36xxx_fw_update.c").read_text(errors="replace")
 header = (base / "nt36xxx.h").read_text(errors="replace")
 makefile = (base / "Makefile").read_text()
 kconfig = (base / "Kconfig").read_text()
@@ -19,7 +20,7 @@ checks = {
     "standard SPI transfer path retained": "spi_sync(" in core and "spi_setup(" in core,
     "Linux input multitouch path retained": "input_mt_init_slots" in core,
     "threaded IRQ path retained": "request_threaded_irq" in core,
-    "firmware request path retained": "request_firmware" in core,
+    "firmware request path retained": "request_firmware" in firmware,
     "Samsung command hooks isolated behind no-op shim": "nvt_ts_sec_fn_init" in compat and "nvt_ts_sec_fn_remove" in compat,
     "Kbuild no longer compiles Samsung sec_fn": "nt36xxx_linux_compat.o" in makefile and "nt36xxx_sec_fn.o" not in makefile,
     "A13VE touch dimensions match board": "TOUCH_DEFAULT_MAX_WIDTH 1080" in header and "TOUCH_DEFAULT_MAX_HEIGHT 2408" in header,
