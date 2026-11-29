@@ -16,7 +16,7 @@ board = (root / "reference/4.19.325/arch/arm64/boot/dts/mediatek/a13ve/a13ve_eur
 checks = {
     "vendor Samsung sec_input header removed": "sec_input/sec_input.h" not in header,
     "Samsung sec_cmd data dependency removed": "struct sec_cmd_data" not in header and "read_tsp_info_onboot" not in core,
-    "Samsung MTK private SPI config removed": "mt_chip_conf" not in header + core and "mt_spi.h" not in header,
+    "Samsung MTK private SPI config removed": "mt_chip_conf" not in header + core and "mt_spi.h" not in header and "spi_ctrdata" not in core and "mtk_chip_config" not in core,
     "standard SPI transfer path retained": "spi_sync(" in core and "spi_setup(" in core,
     "Linux input multitouch path retained": "input_mt_init_slots" in core,
     "threaded IRQ path retained": "request_threaded_irq" in core,
