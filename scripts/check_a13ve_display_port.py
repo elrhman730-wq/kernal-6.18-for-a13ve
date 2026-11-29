@@ -10,9 +10,9 @@ checks = {
     "panel attaches to DSI host": "mipi_dsi_attach" in src,
     "panel supports A13VE native resolution": "1080" in src and "2408" in src,
     "KTZ8864 bias client is resolved from firmware node": "of_find_i2c_device_by_node" in src,
-    "KTZ8864 bias registers are programmed": "0x09" in src and "0x0A" in src and "i2c_smbus_write_byte_data" in src,
+    "KTZ8864 bias registers are programmed": "KTZ8864_INIT" in src and "0x09" in params and "0x0C" in params and "i2c_smbus_write_byte_data" in src,
     "panel power sequence uses regulator framework": "regulator_enable" in src and "regulator_disable" in src,
-    "panel init command table exists": "LCM_setting_table" in params or "struct panel_cmd" in params,
+    "panel init command table exists": "struct lcd_seq_info" in params and "LCD_SEQ_INIT_1" in src,
 }
 failed = [k for k,v in checks.items() if not v]
 for k,v in checks.items():
