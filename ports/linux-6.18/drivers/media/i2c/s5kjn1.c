@@ -56,7 +56,7 @@
 #define to_s5kjn1(_sd)			container_of(_sd, struct s5kjn1, sd)
 
 static const s64 s5kjn1_link_freq_menu[] = {
-	S5KJN1_LINK_FREQ_700MHZ,
+	S5KJN1_LINK_FREQ_A13VE,
 };
 
 /* List of supported formats to cover horizontal and vertical flip controls */
@@ -599,8 +599,8 @@ static const struct s5kjn1_mode s5kjn1_supported_modes[] = {
 		.exposure = 976,
 		.exposure_margin = 10,
 		.reg_list = {
-			.regs = s5kjn1_4080x3072_30fps_mode,
-			.num_regs = ARRAY_SIZE(s5kjn1_4080x3072_30fps_mode),
+			.regs = s5kjn1_4080x3060_30fps_mode,
+			.num_regs = ARRAY_SIZE(s5kjn1_4080x3060_30fps_mode),
 		},
 	},
 	{
@@ -611,8 +611,8 @@ static const struct s5kjn1_mode s5kjn1_supported_modes[] = {
 		.exposure = 3000,
 		.exposure_margin = 10,
 		.reg_list = {
-			.regs = s5kjn1_8160x6144_10fps_mode,
-			.num_regs = ARRAY_SIZE(s5kjn1_8160x6144_10fps_mode),
+			.regs = s5kjn1_8160x6120_10fps_mode,
+			.num_regs = ARRAY_SIZE(s5kjn1_8160x6120_10fps_mode),
 		},
 	},
 };
@@ -1083,59 +1083,55 @@ static int s5kjn1_power_on(struct device *dev)
 	struct s5kjn1 *s5kjn1 = to_s5kjn1(sd);
 	int ret;
 
+	/* A13VE vendor order: DOVDD, DVDD, AFVDD, AVDD, MCLK, reset release. */
+	if (s5kjn1->vddio) {
+		ret = regulator_enable(s5kjn1->vddio);
+		if (ret)
+			return ret;
+		usleep_range(USEC_PER_MSEC, 2 * USEC_PER_MSEC);
+	}
+
 	if (s5kjn1->vddd) {
 		ret = regulator_enable(s5kjn1->vddd);
 		if (ret)
-			return ret;
+			goto disable_vddio;
+		usleep_range(USEC_PER_MSEC, 2 * USEC_PER_MSEC);
+	}
 
+	if (s5kjn1->afvdd) {
+		ret = regulator_enable(s5kjn1->afvdd);
+		if (ret)
+			goto disable_vddd;
 		usleep_range(USEC_PER_MSEC, 2 * USEC_PER_MSEC);
 	}
 
 	if (s5kjn1->vdda) {
 		ret = regulator_enable(s5kjn1->vdda);
 		if (ret)
-			goto disable_vddd;
-	}
-
-	if (s5kjn1->vddio) {
-		ret = regulator_enable(s5kjn1->vddio);
-		if (ret)
-			goto disable_vdda;
-	}
-
-	if (s5kjn1->afvdd) {
-		ret = regulator_enable(s5kjn1->afvdd);
-		if (ret)
-			goto disable_vddio;
+			goto disable_afvdd;
+		usleep_range(USEC_PER_MSEC, 2 * USEC_PER_MSEC);
 	}
 
 	ret = clk_prepare_enable(s5kjn1->mclk);
 	if (ret)
-		goto disable_regulators;
+		goto disable_vdda;
 
 	gpiod_set_value_cansleep(s5kjn1->reset_gpio, 0);
-	usleep_range(10 * USEC_PER_MSEC, 15 * USEC_PER_MSEC);
-
+	usleep_range(5 * USEC_PER_MSEC, 6 * USEC_PER_MSEC);
 	return 0;
-
-disable_regulators:
-	if (s5kjn1->afvdd)
-		regulator_disable(s5kjn1->afvdd);
-
-disable_vddio:
-	if (s5kjn1->vddio)
-		regulator_disable(s5kjn1->vddio);
 
 disable_vdda:
 	if (s5kjn1->vdda)
 		regulator_disable(s5kjn1->vdda);
-
+disable_afvdd:
+	if (s5kjn1->afvdd)
+		regulator_disable(s5kjn1->afvdd);
 disable_vddd:
-	if (s5kjn1->vddd) {
-		usleep_range(USEC_PER_MSEC, 2 * USEC_PER_MSEC);
+	if (s5kjn1->vddd)
 		regulator_disable(s5kjn1->vddd);
-	}
-
+disable_vddio:
+	if (s5kjn1->vddio)
+		regulator_disable(s5kjn1->vddio);
 	return ret;
 }
 
@@ -1144,23 +1140,20 @@ static int s5kjn1_power_off(struct device *dev)
 	struct v4l2_subdev *sd = dev_get_drvdata(dev);
 	struct s5kjn1 *s5kjn1 = to_s5kjn1(sd);
 
+	/* Reverse the A13VE board power sequence. */
 	gpiod_set_value_cansleep(s5kjn1->reset_gpio, 1);
-
+	usleep_range(USEC_PER_MSEC, 2 * USEC_PER_MSEC);
 	clk_disable_unprepare(s5kjn1->mclk);
-
-	if (s5kjn1->afvdd)
-		regulator_disable(s5kjn1->afvdd);
-
-	if (s5kjn1->vddio)
-		regulator_disable(s5kjn1->vddio);
+	usleep_range(USEC_PER_MSEC, 2 * USEC_PER_MSEC);
 
 	if (s5kjn1->vdda)
 		regulator_disable(s5kjn1->vdda);
-
-	if (s5kjn1->vddd) {
-		usleep_range(USEC_PER_MSEC, 2 * USEC_PER_MSEC);
+	if (s5kjn1->afvdd)
+		regulator_disable(s5kjn1->afvdd);
+	if (s5kjn1->vddd)
 		regulator_disable(s5kjn1->vddd);
-	}
+	if (s5kjn1->vddio)
+		regulator_disable(s5kjn1->vddio);
 
 	return 0;
 }
@@ -1189,7 +1182,7 @@ static int s5kjn1_probe(struct i2c_client *client)
 				     "failed to get MCLK clock\n");
 
 	freq = clk_get_rate(s5kjn1->mclk);
-	if (freq != S5KJN1_MCLK_FREQ_24MHZ)
+	if (freq != S5KJN1_MCLK_FREQ_26MHZ)
 		return dev_err_probe(s5kjn1->dev, -EINVAL,
 				     "MCLK clock frequency %lu is not supported\n",
 				     freq);
