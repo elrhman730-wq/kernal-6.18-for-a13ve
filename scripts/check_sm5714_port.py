@@ -22,6 +22,7 @@ checks = {
     "inverted IRQ status predicate is absent": "if ((status[map->group] & map->mask) ||" not in core,
     "shared threaded parent IRQ is requested": "devm_request_threaded_irq(dev, irq, NULL, sm5714_irq_thread" in core,
     "parent IRQ is active-low and oneshot": "IRQF_TRIGGER_LOW | IRQF_ONESHOT" in core,
+    "adapter requires native I2C instead of unrelated SMBus capabilities": "i2c_check_functionality(client->adapter, I2C_FUNC_I2C)" in core,
     "MFD charger and fuel-gauge children are registered": all(name in core for name in ('"sm5714-charger"', '"sm5714-fuel-gauge"')) and "mfd_add_devices(" in core,
     "three I2C function regmaps are represented": all(x in core for x in ("charger_regmap", "muic_regmap", "fg_regmap")),
     "charger power_supply child reports status": "devm_power_supply_register" in charger and "POWER_SUPPLY_PROP_STATUS" in charger,
