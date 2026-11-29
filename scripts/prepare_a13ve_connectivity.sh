@@ -8,6 +8,30 @@ test -f "$VENDOR/drivers/misc/mediatek/connectivity/Kconfig"
 test -f "$VENDOR/drivers/misc/mediatek/connectivity/Makefile"
 mkdir -p "$KERNEL/drivers/misc/mediatek/base" "$KERNEL/include/linux"
 cp -a "$VENDOR/drivers/misc/mediatek/connectivity" "$KERNEL/drivers/misc/mediatek/"
+# Linux 6.18 API/compiler compatibility for the imported 4.19 CONSYS tree.
+python3 - "$KERNEL" <<'PY'
+from pathlib import Path
+import sys
+root = Path(sys.argv[1])
+p = root / "drivers/misc/mediatek/connectivity/wlan/adaptor/wmt_cdev_wifi.c"
+s = p.read_text()
+s = s.replace('class_create(THIS_MODULE, "wmtWifi")', 'class_create("wmtWifi")')
+p.write_text(s)
+p = root / "drivers/misc/mediatek/connectivity/common/common_detect/wmt_detect_pwr.c"
+s = p.read_text()
+protos = """int _wmt_detect_output_low(unsigned int id);
+int _wmt_detect_output_high(unsigned int id);
+int _wmt_detect_read_gpio_input(unsigned int id);
+
+"""
+if protos.strip() not in s:
+    marker = "#define INVALID_PIN_ID"
+    pos = s.find(marker)
+    if pos < 0:
+        raise SystemExit("WMT detect prototype insertion point missing")
+    s = s[:pos] + protos + s[pos:]
+p.write_text(s)
+PY
 # Convert MediaTek vendor Kconfig help markers to standard upstream Kconfig syntax.
 find "$KERNEL/drivers/misc/mediatek/connectivity" -name Kconfig -type f -exec sed -i 's/^[[:space:]]*---help---/help/' {} +
 cp -a "$VENDOR/drivers/misc/mediatek/base/power" "$KERNEL/drivers/misc/mediatek/base/"
