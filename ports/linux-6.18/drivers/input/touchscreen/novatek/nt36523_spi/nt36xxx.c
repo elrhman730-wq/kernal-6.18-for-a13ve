@@ -1352,7 +1352,7 @@ static int nvt_parse_dt(struct device *dev)
 	if (!np)
 		return -ENODEV;
 
-		fw_name_cnt = of_property_count_strings(np, "novatek,fw_name");
+	fw_name_cnt = of_property_count_strings(np, "novatek,fw_name");
 
 	if (fw_name_cnt <= 0) {
 		input_err(true, dev, "%s: no fw_name in DT\n", __func__);
@@ -1461,15 +1461,17 @@ static int nvt_parse_dt(struct device *dev)
 	}
 
 #if NVT_TOUCH_SUPPORT_HW_RST
-	ts->reset_gpio = of_get_named_gpio_flags(np, "novatek,reset-gpio", 0, &ts->reset_flags);
+	/* Linux 6.18 no longer exports of_get_named_gpio_flags(). */
+	ts->reset_gpio = of_get_named_gpio(np, "novatek,reset-gpio", 0);
+	ts->reset_flags = 0;
 	input_info(true, dev, "%s: novatek,reset-gpio=%d\n", __func__, ts->reset_gpio);
 #endif
-	platdata->irq_gpio = of_get_named_gpio_flags(np, "novatek,irq-gpio", 0, &platdata->irq_flags);
+	platdata->irq_gpio = of_get_named_gpio(np, "novatek,irq-gpio", 0);
+	/* Preserve the legacy driver's default edge-triggered interrupt. */
+	platdata->irq_flags = IRQ_TYPE_EDGE_RISING | IRQF_ONESHOT;
 	if (!gpio_is_valid(platdata->irq_gpio)) {
 		pr_err("failed to get irq-gpio(%d)\n", platdata->irq_gpio);
 		return -EINVAL;
-	} else if (!platdata->irq_flags) {
-		platdata->irq_flags = IRQ_TYPE_EDGE_RISING | IRQF_ONESHOT;
 	}
 	input_info(true, dev, "%s: novatek,irq-gpio=%d\n", __func__, platdata->irq_gpio);
 
