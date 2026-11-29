@@ -3,6 +3,7 @@
 #define _LINUX_MFD_SM5714_H
 
 #include <linux/irqdomain.h>
+#include <linux/device.h>
 #include <linux/mutex.h>
 #include <linux/regmap.h>
 #include <linux/types.h>
