@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Static checks for the A13VE S5KJN1 and GC02M1 V4L2 candidates."""
 from pathlib import Path
+import re
 import sys
 root = Path(__file__).resolve().parents[1]
 s5 = (root / "ports/linux-6.18/drivers/media/i2c/s5kjn1.c").read_text(errors="replace")
@@ -17,7 +18,7 @@ checks = {
     "GC02M1 V4L2 subdevice implementation present": "v4l2_subdev" in gc and "v4l2_ctrl_handler" in gc,
     "A13VE S5KJN1 vendor source retained for mode comparison": "imgsensor_info" in v5 and "SENSOR_FEATURE" in v5,
     "A13VE GC02M1 vendor source retained for mode comparison": "imgsensor_info" in vg and "SENSOR_FEATURE" in vg,
-    "S5KJN1 uses A13VE 26MHz MCLK and 721.5MHz link": "S5KJN1_MCLK_FREQ_26MHZ" in s5v and "721500000ULL" in s5v and "S5KJN1_DATA_LANES\\t\\t4" in s5v,
+    "S5KJN1 uses A13VE 26MHz MCLK and 721.5MHz link": "S5KJN1_MCLK_FREQ_26MHZ" in s5v and "721500000ULL" in s5v and bool(re.search(r"#define\\s+S5KJN1_DATA_LANES\\s+4", s5v)),
     "S5KJN1 modes match A13VE 4080x3060 and 8160x6120": ".width = 4080" in s5v and ".height = 3060" in s5v and ".width = 8160" in s5v and ".height = 6120" in s5v,
     "GC02M1 uses A13VE 26MHz MCLK and 67.6MHz pixel rate": "26 * HZ_PER_MHZ" in gcv and "67600000LL" in gcv and "338000000LL" in gcv,
     "GC02M1 includes A13VE DVDD rail and 10x gain limit": '"dvdd"' in gcv and "(10 * 1024)" in gcv,
