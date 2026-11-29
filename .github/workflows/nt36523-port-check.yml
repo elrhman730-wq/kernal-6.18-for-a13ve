@@ -25,6 +25,7 @@ jobs:
       - name: Fetch pinned Linux 6.18
         run: |
           set -euo pipefail
+          rm -rf linux
           git clone --filter=blob:none --no-checkout https://github.com/mt6768-mainline/linux.git linux
           git -C linux fetch --depth=1 origin c75a6bdd2a48359f1f099e5dc26859a4e8a6613d
           git -C linux checkout --detach FETCH_HEAD
