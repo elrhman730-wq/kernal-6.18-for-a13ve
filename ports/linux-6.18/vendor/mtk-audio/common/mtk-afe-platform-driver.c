@@ -93,7 +93,7 @@ static snd_pcm_uframes_t mtk_afe_pcm_pointer
 	struct snd_soc_pcm_runtime *rtd = substream->private_data;
 	struct snd_soc_component *component = snd_soc_rtdcom_lookup(rtd, AFE_PCM_NAME);
 	struct mtk_base_afe *afe = snd_soc_component_get_drvdata(component);
-	struct mtk_base_afe_memif *memif = &afe->memif[rtd->cpu_dai->id];
+	struct mtk_base_afe_memif *memif = &afe->memif[snd_soc_rtd_to_cpu(rtd, 0)->id];
 	const struct mtk_base_memif_data *memif_data = memif->data;
 	struct regmap *regmap = afe->regmap;
 	struct device *dev = afe->dev;
@@ -209,6 +209,65 @@ const struct snd_pcm_ops mtk_afe_pcm_ops = {
 };
 EXPORT_SYMBOL_GPL(mtk_afe_pcm_ops);
 
+/* Linux 6.18 ASoC component API adapters for the legacy MTK PCM helpers. */
+int mtk_afe_pcm_component_construct(struct snd_soc_component *component,
+				    struct snd_soc_pcm_runtime *rtd)
+{
+	return mtk_afe_pcm_new(rtd);
+}
+EXPORT_SYMBOL_GPL(mtk_afe_pcm_component_construct);
+
+void mtk_afe_pcm_component_destruct(struct snd_soc_component *component,
+				    struct snd_pcm *pcm)
+{
+	mtk_afe_pcm_free(pcm);
+}
+EXPORT_SYMBOL_GPL(mtk_afe_pcm_component_destruct);
+
+int mtk_afe_pcm_component_ioctl(struct snd_soc_component *component,
+				struct snd_pcm_substream *substream,
+				unsigned int cmd, void *arg)
+{
+	return snd_pcm_lib_ioctl(substream, cmd, arg);
+}
+EXPORT_SYMBOL_GPL(mtk_afe_pcm_component_ioctl);
+
+snd_pcm_uframes_t mtk_afe_pcm_component_pointer(
+				struct snd_soc_component *component,
+				struct snd_pcm_substream *substream)
+{
+	return mtk_afe_pcm_pointer(substream);
+}
+EXPORT_SYMBOL_GPL(mtk_afe_pcm_component_pointer);
+
+int mtk_afe_pcm_component_ack(struct snd_soc_component *component,
+			      struct snd_pcm_substream *substream)
+{
+	return mtk_afe_pcm_ack(substream);
+}
+EXPORT_SYMBOL_GPL(mtk_afe_pcm_component_ack);
+
+int mtk_afe_pcm_component_copy(struct snd_soc_component *component,
+			       struct snd_pcm_substream *substream, int channel,
+			       unsigned long pos, struct iov_iter *iter,
+			       unsigned long bytes)
+{
+	struct snd_pcm_runtime *runtime = substream->runtime;
+	void *area;
+
+	if (!runtime->dma_area || pos > runtime->dma_bytes ||
+	    bytes > runtime->dma_bytes - pos)
+		return -EINVAL;
+
+	area = runtime->dma_area + pos;
+	if (substream->stream == SNDRV_PCM_STREAM_PLAYBACK)
+		return copy_from_iter(area, bytes, iter) == bytes ? 0 : -EFAULT;
+
+	return copy_to_iter(area, bytes, iter) == bytes ? 0 : -EFAULT;
+}
+EXPORT_SYMBOL_GPL(mtk_afe_pcm_component_copy);
+
+
 int mtk_afe_pcm_new(struct snd_soc_pcm_runtime *rtd)
 {
 	size_t size = 0;
@@ -242,9 +301,12 @@ EXPORT_SYMBOL_GPL(mtk_afe_pcm_free);
 
 const struct snd_soc_component_driver mtk_afe_pcm_platform = {
 	.name = AFE_PCM_NAME,
-	.ops = &mtk_afe_pcm_ops,
-	.pcm_new = mtk_afe_pcm_new,
-	.pcm_free = mtk_afe_pcm_free,
+	.pcm_construct = mtk_afe_pcm_component_construct,
+	.pcm_destruct = mtk_afe_pcm_component_destruct,
+	.ioctl = mtk_afe_pcm_component_ioctl,
+	.pointer = mtk_afe_pcm_component_pointer,
+	.ack = mtk_afe_pcm_component_ack,
+	.copy = mtk_afe_pcm_component_copy,
 };
 EXPORT_SYMBOL_GPL(mtk_afe_pcm_platform);
 
