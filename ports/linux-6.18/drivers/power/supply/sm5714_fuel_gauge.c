@@ -10,7 +10,8 @@
 #include <linux/bitfield.h>
 #include <linux/bits.h>
 #include <linux/devm-helpers.h>
-#include <linux/i2c.h>
+#include <linux/mfd/sm5714.h>
+#include <linux/platform_device.h>
 #include <linux/kernel.h>
 #include <linux/minmax.h>
 #include <linux/iio/consumer.h>
@@ -243,9 +244,10 @@ static void sm5714_fg_poll(struct work_struct *work)
 	schedule_delayed_work(&fg->work, SM5714_FG_POLL_INTERVAL);
 }
 
-static int sm5714_fg_probe(struct i2c_client *client)
+static int sm5714_fg_probe(struct platform_device *pdev)
 {
-	struct device *dev = &client->dev;
+	struct device *dev = &pdev->dev;
+	struct sm5714 *sm = dev_get_drvdata(dev->parent);
 	struct power_supply_config psy_cfg = {};
 	struct sm5714_fg *fg;
 	unsigned int device_id;
@@ -293,20 +295,13 @@ static int sm5714_fg_probe(struct i2c_client *client)
 	return 0;
 }
 
-static const struct of_device_id sm5714_fg_of_match[] = {
-	{ .compatible = "siliconmitus,sm5714-fuelgauge" },
-	{ }
-};
-MODULE_DEVICE_TABLE(of, sm5714_fg_of_match);
-
-static struct i2c_driver sm5714_fg_driver = {
+static struct platform_driver sm5714_fg_driver = {
+	.probe = sm5714_fg_probe,
 	.driver = {
 		.name = "sm5714-fuel-gauge",
-		.of_match_table = sm5714_fg_of_match,
 	},
-	.probe = sm5714_fg_probe,
 };
-module_i2c_driver(sm5714_fg_driver);
+module_platform_driver(sm5714_fg_driver);
 
 MODULE_DESCRIPTION("Silicon Mitus SM5714 fuel gauge driver");
 MODULE_LICENSE("GPL");
