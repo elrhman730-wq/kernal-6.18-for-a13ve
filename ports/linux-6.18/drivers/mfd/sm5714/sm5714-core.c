@@ -257,11 +257,20 @@ static const struct resource sm5714_charger_resources[] = {
 	DEFINE_RES_IRQ_NAMED(21, "battery-overvoltage"),
 };
 
+static const struct resource sm5714_fg_resources[] = {
+	DEFINE_RES_IRQ_NAMED(37, "fuel-gauge"),
+};
+
 static const struct mfd_cell sm5714_cells[] = {
 	{
 		.name = "sm5714-charger",
 		.resources = sm5714_charger_resources,
 		.num_resources = ARRAY_SIZE(sm5714_charger_resources),
+	},
+	{
+		.name = "sm5714-fuel-gauge",
+		.resources = sm5714_fg_resources,
+		.num_resources = ARRAY_SIZE(sm5714_fg_resources),
 	},
 };
 
