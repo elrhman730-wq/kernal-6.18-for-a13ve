@@ -3,7 +3,7 @@
 #
 config TOUCHSCREEN_NOVATEK_NT36523_SPI
 	tristate "Novatek NT36xxx SPI driver"
-	depends on SPI && INPUT && OF && GPIOLIB
+	depends on SPI && INPUT && INPUT_TOUCHSCREEN && OF && GPIOLIB
 	depends on REGULATOR && FW_LOADER && PROC_FS
 	select INPUT_MT
 	help
