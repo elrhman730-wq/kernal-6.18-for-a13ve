@@ -17,6 +17,9 @@ struct mtk_spk_i2c_ctrl {
 };
 
 #define MTK_SPK_NOT_SMARTPA_STR "MTK_SPK_NOT_SMARTPA"
+#ifdef CONFIG_SND_SOC_AW882308
+#define MTK_SPK_AWINIC_AW882308_STR "MTK_SPK_AWINIC_AW882308"
+#endif
 #if defined(CONFIG_SND_SOC_AW8896)
 #define MTK_SPK_AWINIC_AW8896_STR "MTK_SPK_AWINIC_AW8896"
 #endif
@@ -50,6 +53,9 @@ struct mtk_spk_i2c_ctrl {
 
 enum mtk_spk_type {
 	MTK_SPK_NOT_SMARTPA = 0,
+#ifdef CONFIG_SND_SOC_AW882308
+	MTK_SPK_AWINIC_AW882308,
+#endif
 #if defined(CONFIG_SND_SOC_AW8896)
 	MTK_SPK_AWINIC_AW8896,
 #endif
