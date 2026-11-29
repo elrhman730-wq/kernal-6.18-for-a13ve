@@ -1,4 +1,4 @@
-ccflags-y += -I$(src)/common_vendor -I$(src)/vendor_headers
+ccflags-y += -I$(src)/common_vendor -I$(src)/vendor_headers -I$(srctree)/sound/soc/mediatek/common
 
 obj-$(CONFIG_SND_SOC_MT6768) += common_vendor/
 
