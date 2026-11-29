@@ -47,11 +47,77 @@ jobs:
           set -euxo pipefail
           make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- mt6768_defconfig
           scripts/config --enable I2C --enable GPIOLIB --enable POWER_SUPPLY --enable IIO
+          scripts/config --enable MFD_MT6397 --enable REGULATOR_MT6358 --enable RTC_DRV_MT6397
           scripts/config --enable MFD_SM5714 --enable CHARGER_SM5714 --enable BATTERY_SM5714
           make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
           grep -q '^CONFIG_MFD_SM5714=y$' .config
           grep -q '^CONFIG_CHARGER_SM5714=y$' .config
-          grep -q '^CONFIG_BATTERY_SM5714=y$' .config
+          grep -q '^CONFIG_BATTERY_SM5714=y
+      - name: Compile SM5714 objects
+        working-directory: linux
+        run: |
+          set -euxo pipefail
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            drivers/mfd/mt6397.o \
+            drivers/regulator/mt6358-regulator.o \
+            drivers/rtc/rtc-mt6397.o \
+            drivers/mfd/sm5714-core.o \
+            drivers/power/supply/sm5714_charger.o \
+            drivers/power/supply/sm5714_fuel_gauge.o
+      - name: Verify SM5714 objects
+        run: |
+          test -s linux/drivers/mfd/mt6397.o
+          test -s linux/drivers/regulator/mt6358-regulator.o
+          test -s linux/drivers/rtc/rtc-mt6397.o
+          test -s linux/drivers/mfd/sm5714-core.o
+          test -s linux/drivers/power/supply/sm5714_charger.o
+          test -s linux/drivers/power/supply/sm5714_fuel_gauge.o
+ .config
+          grep -q '^CONFIG_MFD_MT6397=y
+      - name: Compile SM5714 objects
+        working-directory: linux
+        run: |
+          set -euxo pipefail
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            drivers/mfd/sm5714-core.o \
+            drivers/power/supply/sm5714_charger.o \
+            drivers/power/supply/sm5714_fuel_gauge.o
+      - name: Verify SM5714 objects
+        run: |
+          test -s linux/drivers/mfd/sm5714-core.o
+          test -s linux/drivers/power/supply/sm5714_charger.o
+          test -s linux/drivers/power/supply/sm5714_fuel_gauge.o
+ .config
+          grep -q '^CONFIG_REGULATOR_MT6358=y
+      - name: Compile SM5714 objects
+        working-directory: linux
+        run: |
+          set -euxo pipefail
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            drivers/mfd/sm5714-core.o \
+            drivers/power/supply/sm5714_charger.o \
+            drivers/power/supply/sm5714_fuel_gauge.o
+      - name: Verify SM5714 objects
+        run: |
+          test -s linux/drivers/mfd/sm5714-core.o
+          test -s linux/drivers/power/supply/sm5714_charger.o
+          test -s linux/drivers/power/supply/sm5714_fuel_gauge.o
+ .config
+          grep -q '^CONFIG_RTC_DRV_MT6397=y
+      - name: Compile SM5714 objects
+        working-directory: linux
+        run: |
+          set -euxo pipefail
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            drivers/mfd/sm5714-core.o \
+            drivers/power/supply/sm5714_charger.o \
+            drivers/power/supply/sm5714_fuel_gauge.o
+      - name: Verify SM5714 objects
+        run: |
+          test -s linux/drivers/mfd/sm5714-core.o
+          test -s linux/drivers/power/supply/sm5714_charger.o
+          test -s linux/drivers/power/supply/sm5714_fuel_gauge.o
+ .config
       - name: Compile SM5714 objects
         working-directory: linux
         run: |
