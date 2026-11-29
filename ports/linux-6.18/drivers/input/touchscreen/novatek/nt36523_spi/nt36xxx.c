@@ -1386,7 +1386,7 @@ static int nvt_parse_dt(struct device *dev)
 		ret = of_property_read_u32(np, "novatek,lcdtype", &dt_lcdtype);
 		if (ret < 0) {
 			input_err(true, dev, "%s: failed to read novatek,lcdtype\n", __func__);
-
+			return ret;
 		} else {
 			lcdtype = dt_lcdtype;
 			input_info(true, dev, "%s: using DT panel type 0x%06X\n", __func__, lcdtype);
