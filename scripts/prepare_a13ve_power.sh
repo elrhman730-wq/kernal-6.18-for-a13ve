@@ -20,8 +20,11 @@ def insert_before(path, marker, block, symbol):
     if symbol not in data:
         pos = data.rfind(marker)
         if pos < 0:
-            raise SystemExit(f"{path}: insertion marker not found: {marker!r}")
-        data = data[:pos] + block + data[pos:]
+            # Some upstream Kconfig files are sourced without an endmenu.
+            # A top-level config fragment at EOF is valid in that case.
+            data = data.rstrip() + "\\n\\n" + block.lstrip() + "\\n"
+        else:
+            data = data[:pos] + block + data[pos:]
         p.write_text(data)
 
 def append_once(path, line):
