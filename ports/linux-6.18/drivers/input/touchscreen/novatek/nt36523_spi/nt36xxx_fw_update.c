@@ -1138,6 +1138,7 @@ int nvt_ts_fw_update_from_external(struct nvt_ts_data *ts, const char *file_path
 
 	fw_size = fw_entry->size;
 
+	#if defined(SUPPORT_SIGNED_FW)
 	if (strncmp(file_path, TSP_SPU_FW_SIGNED, strlen(TSP_SPU_FW_SIGNED)) == 0
 			|| strncmp(file_path, TSP_EXTERNAL_FW_SIGNED, strlen(TSP_EXTERNAL_FW_SIGNED)) == 0) {
 		
@@ -1159,6 +1160,7 @@ int nvt_ts_fw_update_from_external(struct nvt_ts_data *ts, const char *file_path
 		goto out;
 #endif
 	}
+#endif /* SUPPORT_SIGNED_FW */
 
 	input_info(true, &ts->client->dev, "%s: start, file path %s, size %ld Bytes\n",
 		__func__, file_path, fw_size);
