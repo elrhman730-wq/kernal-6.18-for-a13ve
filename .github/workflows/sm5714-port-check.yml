@@ -10,6 +10,7 @@ on:
       - 'ports/linux-6.18/drivers/power/supply/sm5714_*.c'
       - 'ports/linux-6.18/include/linux/mfd/sm5714.h'
       - 'scripts/check_sm5714_port.py'
+      - 'scripts/prepare_a13ve_power.sh'
       - '.github/workflows/sm5714-port-check.yml'
 
 permissions:
