@@ -42,12 +42,6 @@
 #define GC02M1_FRAME_LENGTH_MAX		0x3fff
 
 #define GC02M1_AUTOSUSPEND_MS		2000
-/*
- * Minimum time between power-off and power-on. A Qualcomm CCI master that
- * stays clocked while the sensor's I/O supply is cycled hangs on its next
- * transfer; the CCI is reinitialised when it runtime-resumes, which it
- * does after 1 s without traffic.
- */
 
 #define GC02M1_WIDTH			1600
 #define GC02M1_HEIGHT			1200
@@ -57,7 +51,7 @@
 
 /* Total gain in 1/1024 units: an analogue step and a digital pre-gain. */
 #define GC02M1_GAIN_MIN			1024
-#define GC02M1_GAIN_MAX			(12 * 1024)
+#define GC02M1_GAIN_MAX			(10 * 1024)
 #define GC02M1_GAIN_DEFAULT		1024
 
 /* In power-up order; powered down in reverse. */
@@ -73,8 +67,8 @@ static const char * const gc02m1_supply_names[] = {
  */
 static const u16 gc02m1_again_steps[][2] = {
 	{ 1024, 0 }, { 1536, 1 }, { 2035, 2 }, { 2519, 3 },
-	{ 3165, 4 }, { 3626, 5 }, { 4147, 6 }, { 4593, 7 },
-	{ 5095, 8 }, { 5697, 9 }, { 6270, 10 }, { 6714, 11 },
+	{ 3165, 4 }, { 3626, 5 }, { 4148, 6 }, { 4593, 7 },
+	{ 5095, 8 }, { 5696, 9 }, { 6270, 10 }, { 6714, 11 },
 	{ 7210, 12 }, { 7686, 13 }, { 8214, 14 }, { 10337, 15 },
 };
 
