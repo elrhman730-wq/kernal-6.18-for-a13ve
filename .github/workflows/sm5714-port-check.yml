@@ -32,6 +32,7 @@ jobs:
       - name: Fetch pinned Linux 6.18
         run: |
           set -euo pipefail
+          rm -rf linux
           mkdir linux
           git -C linux init
           git -C linux remote add origin https://github.com/mt6768-mainline/linux.git
