@@ -1,1 +1,2 @@
 obj-$(CONFIG_CHARGER_SM5714) += sm5714_charger.o
+obj-$(CONFIG_BATTERY_SM5714) += sm5714_fuel_gauge.o
