@@ -31,21 +31,13 @@ if "config SND_SOC_AW882308" not in k:
     if pos < 0:
         raise SystemExit("ASoC codec Kconfig insertion point missing")
     kconfig.write_text(k[:pos] + config + "\n" + k[pos:])
-make_line = "snd-soc-aw882308-y := aw882308.o\n"
-obj_line = "obj-$(CONFIG_SND_SOC_AW882308) += snd-soc-aw882308.o\n"
-if make_line not in m:
-    marker = "snd-soc-aw88081-y := aw88081.o"
-    pos = m.find(marker)
-    if pos < 0:
-        raise SystemExit("ASoC codec Makefile insertion point missing")
-    end = m.find("\n", pos) + 1
-    m = m[:end] + make_line + m[end:]
+obj_line = "obj-$(CONFIG_SND_SOC_AW882308) += aw882308.o\n"
 if obj_line not in m:
     marker = "obj-$(CONFIG_SND_SOC_AW88081)"
     pos = m.find(marker)
     if pos < 0:
         raise SystemExit("ASoC codec object insertion point missing")
-    end = m.find("\n", pos) + 1
+    end = m.find("\\n", pos) + 1
     m = m[:end] + obj_line + m[end:]
 makefile.write_text(m)
 print("AW88230 ASoC Kconfig/Kbuild integration installed.")
