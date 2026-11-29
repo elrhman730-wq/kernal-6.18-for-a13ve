@@ -13,9 +13,9 @@ Audit date: 2026-11-28
 
 ## Confirmed migration gaps
 
-1. **No A13VE board description in the inspected 6.18 baseline.** A new board DTS and build integration are required before an A13VE DTB can be built.
+1. **No A13VE board description in the inspected 6.18 baseline.** The vendor A13VE-specific file is an overlay (`/plugin/`), not a complete board DTS. A new root board DTS must be derived from the verified MT6768 SoC description plus A13VE-specific board facts; the overlay must be decomposed and translated rather than included as-is. A DTB target and build integration are also required.
 2. **The vendor DTS is not a safe drop-in.** It includes `<generated/autoconf.h>`, legacy MediaTek properties/nodes, and vendor-only compatibles. Those must be mapped to upstream bindings/drivers or deliberately excluded; copying the 4,315-line file unchanged is not a valid port.
-3. **Display and touch are not yet proven.** The vendor DTS contains legacy display pipeline nodes and a `goodix,touch` node, but the inspected mainline A13VE board description is absent. The exact A13VE panel, DSI timing, reset/TE GPIOs, touch controller, IRQ and regulators must be recovered from the A13VE-specific source/board data before writing those nodes.
+3. **Display and touch are not yet proven.** The A13VE overlay is not sufficient evidence for a complete display/touch graph. The staged NT36672C panel and Novatek NT36523 SPI touchscreen are separate components and must each be matched to the exact A13VE hardware revision, bus, address/chip-select, IRQ, reset, regulators and pinctrl. Do not substitute the vendor overlay's `goodix,touch` compatible or assume it describes the staged Novatek controller.
 4. **Camera is not yet proven.** The vendor platform DTS exposes MediaTek camera/CCU infrastructure and SM5714 flashlight-related nodes. Sensor models, I2C addresses, regulators, clocks, reset/power-down GPIOs and supported upstream drivers must be checked individually. Do not enable a sensor based only on a compatible string.
 5. **Power/charging needs board-specific reconciliation.** Mainline MT6768 already has an MT6358 DTSI and the Monet board uses it. That does not prove the A13VE regulator assignments, battery/charger wiring, or SM5714 integration. Preserve only values confirmed from A13VE schematics/device tree and matching driver bindings.
 6. **Wi-Fi, storage, audio and modem are separate driver ports.** A successful DTB compile does not establish firmware availability, SDIO/PCIe wiring, MMC voltage/timing, codec routing, or modem operation.
@@ -28,6 +28,12 @@ Audit date: 2026-11-28
 - Keep unsupported vendor hardware disabled until its upstream driver and binding are verified.
 - Build the exact A13VE DTB, run `dtbs_check`, and review warnings. A generic MT6768 build is not an A13VE validation.
 - Driver readiness must be tracked separately from DTS compilation. Camera, display, touch, Wi-Fi, audio, charging and storage each need source/API compatibility review and runtime validation.
+
+## Immediate implementation blockers
+
+- The current `scripts/prepare_a13ve_power.sh` and `scripts/prepare_a13ve_display.sh` copy staged sources and append Kconfig/Makefile entries; they do not prove those drivers compile or that their bindings match the board.
+- `scripts/configure_a13ve_618.sh` enables generic MT6768 and staged symbols, but it is not a complete A13VE defconfig and does not establish working clocks, regulators, pinctrl, storage, display, touch, camera, audio or connectivity.
+- The full-device workflow remains intentionally blocked. Do not remove that gate until the root DTS, driver ports, exact DTB build and required subsystem checks are real.
 
 ## Current status
 
