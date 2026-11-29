@@ -978,7 +978,7 @@ static int s5kjn1_init_state(struct v4l2_subdev *sd,
 		},
 	};
 
-	s5kjn1_set_pad_format(sd, NULL, state, &fmt);
+	s5kjn1_set_pad_format(sd, state, &fmt);
 
 	return 0;
 }
