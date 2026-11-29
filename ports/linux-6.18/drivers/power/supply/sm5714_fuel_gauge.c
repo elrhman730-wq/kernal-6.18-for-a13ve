@@ -48,12 +48,6 @@ struct sm5714_fg {
 	struct delayed_work work;
 };
 
-static const struct regmap_config sm5714_fg_regmap_config = {
-	.reg_bits = 8,
-	.val_bits = 16,
-	.val_format_endian = REGMAP_ENDIAN_LITTLE,
-	.max_register = SM5714_FG_REG_SRAM_RDATA,
-};
 
 static int sm5714_fg_read_sram(struct sm5714_fg *fg, u8 addr,
 			       unsigned int *value)
