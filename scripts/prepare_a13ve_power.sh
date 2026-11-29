@@ -61,13 +61,12 @@ append_once("drivers/power/supply/Makefile",
 
 fg = """\nconfig BATTERY_SM5714
 \ttristate "Silicon Mitus SM5714 fuel gauge"
-\tdepends on I2C && IIO
-\tselect REGMAP_I2C
+\tdepends on MFD_SM5714 && POWER_SUPPLY && IIO
 \thelp
 \t  Read-only fuel-gauge support for the Silicon Mitus SM5714.
 \t  Exposes battery status, capacity, voltage, current and temperature.
-\t  The gauge is a separate I2C function; do not instantiate it together
-\t  with an MFD-created dummy client at address 0x71.
+\t  The fuel gauge is an MFD child and shares the parent-owned regmap
+\t  for the 0x71 function; do not create a second I2C client.
 \n"""
 insert_before(
     "drivers/power/supply/Kconfig", "endif # POWER_SUPPLY",
