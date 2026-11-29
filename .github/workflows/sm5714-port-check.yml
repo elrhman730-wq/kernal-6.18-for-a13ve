@@ -14,6 +14,7 @@ on:
       - 'scripts/check_sm5714_port.py'
       - 'scripts/prepare_a13ve_power.sh'
       - 'scripts/prepare_a13ve_touch.sh'
+      - 'scripts/check_a13ve_touch_port.py'
       - 'scripts/prepare_a13ve_display.sh'
       - '.github/workflows/sm5714-port-check.yml'
 
@@ -47,6 +48,9 @@ jobs:
           git -C linux -c http.version=HTTP/1.1 fetch --no-tags --depth=1 origin c75a6bdd2a48359f1f099e5dc26859a4e8a6613d
           git -C linux checkout --detach FETCH_HEAD
           test "$(git -C linux rev-parse HEAD)" = c75a6bdd2a48359f1f099e5dc26859a4e8a6613d
+
+      - name: Check NT36523 upstream port boundaries
+        run: python3 scripts/check_a13ve_touch_port.py
 
       - name: Integrate SM5714 MFD, charger and fuel-gauge sources
         run: bash scripts/prepare_a13ve_power.sh "$GITHUB_WORKSPACE/linux"
