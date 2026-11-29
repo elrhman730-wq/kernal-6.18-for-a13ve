@@ -27,6 +27,7 @@ echo "[5/7] S5KJN1 + GC02M1 sensor candidates"
 bash "$ROOT/scripts/prepare_a13ve_camera.sh" "$KERNEL"
 # CSI/ISP receiver, media graph, clocks and board routing are not inferred
 # from sensor subdevice drivers and remain a separate fail-closed gate.
+python3 "$ROOT/scripts/check_a13ve_csi_isp.py" "$KERNEL"
 
 echo "[6/7] MT6768 Wi-Fi / Bluetooth / GNSS CONSYS"
 bash "$ROOT/scripts/prepare_a13ve_connectivity.sh" "$KERNEL" "$VENDOR"
