@@ -22,6 +22,8 @@ root, dst = Path(sys.argv[1]), Path(sys.argv[2])
 for p in list(dst.glob("*.c")) + list(dst.glob("*.h")):
     s = p.read_text(errors="replace")
     s = s.replace('"../common/', '"common_vendor/')
+    for name in ("mtk-afe-platform-driver.h", "mtk-afe-fe-dai.h", "mtk-base-afe.h"):
+        s = s.replace('"common_vendor/' + name, '"../common/' + name)
     s = s.replace('"../audio_dsp/', '"vendor_headers/')
     s = s.replace('"../scp_spk/', '"vendor_headers/')
     s = s.replace('"../include/', '"vendor_headers/')
