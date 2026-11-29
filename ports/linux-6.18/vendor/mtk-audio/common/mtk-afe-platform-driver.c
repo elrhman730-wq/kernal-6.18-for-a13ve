@@ -152,64 +152,6 @@ static void *get_dma_ptr(struct snd_pcm_runtime *runtime,
 		channel * (runtime->dma_bytes / runtime->channels);
 }
 
-/* default copy_user ops for write; used for both interleaved and non- modes */
-static int default_write_copy(struct snd_pcm_substream *substream,
-			      int channel, unsigned long hwoff,
-			      void *buf, unsigned long bytes)
-{
-	if (copy_from_user(get_dma_ptr(substream->runtime, channel, hwoff),
-			   (void __user *)buf, bytes))
-		return -EFAULT;
-	return 0;
-}
-
-/* default copy_user ops for read; used for both interleaved and non- modes */
-static int default_read_copy(struct snd_pcm_substream *substream,
-			     int channel, unsigned long hwoff,
-			     void *buf, unsigned long bytes)
-{
-	if (copy_to_user((void __user *)buf,
-			 get_dma_ptr(substream->runtime, channel, hwoff),
-			 bytes))
-		return -EFAULT;
-	return 0;
-}
-
-static int mtk_afe_pcm_copy_user(struct snd_pcm_substream *substream,
-				 int channel, unsigned long hwoff,
-				 void *buf, unsigned long bytes)
-{
-	struct snd_soc_pcm_runtime *rtd = substream->private_data;
-	struct snd_soc_component *component =
-		snd_soc_rtdcom_lookup(rtd, AFE_PCM_NAME);
-	struct mtk_base_afe *afe = snd_soc_component_get_drvdata(component);
-	int is_playback = substream->stream == SNDRV_PCM_STREAM_PLAYBACK;
-	mtk_sp_copy_f sp_copy;
-	int ret;
-
-	sp_copy = is_playback ? default_write_copy : default_read_copy;
-
-	if (afe->copy) {
-		ret = afe->copy(substream, channel, hwoff,
-				(void __user *)buf, bytes, sp_copy);
-		if (ret)
-			return -EFAULT;
-	} else {
-		sp_copy(substream, channel, hwoff,
-			(void __user *)buf, bytes);
-	}
-
-	return 0;
-}
-
-const struct snd_pcm_ops mtk_afe_pcm_ops = {
-	.ioctl = snd_pcm_lib_ioctl,
-	.pointer = mtk_afe_pcm_pointer,
-	.ack = mtk_afe_pcm_ack,
-	.copy_user = mtk_afe_pcm_copy_user,
-};
-EXPORT_SYMBOL_GPL(mtk_afe_pcm_ops);
-
 /* Linux 6.18 ASoC component API adapters for the legacy MTK PCM helpers. */
 int mtk_afe_pcm_component_construct(struct snd_soc_component *component,
 				    struct snd_soc_pcm_runtime *rtd)
@@ -286,10 +228,10 @@ int mtk_afe_pcm_new(struct snd_soc_pcm_runtime *rtd)
 
 	if (snd_soc_rtd_to_cpu(rtd, 0)->id < afe->memif_size) { /* DL and UL memif pcm */
 		size = afe->mtk_afe_hardware->buffer_bytes_max;
-		ret = snd_pcm_lib_preallocate_pages_for_all(pcm,
-							    SNDRV_DMA_TYPE_DEV,
-							    afe->dev,
-							    size, size);
+		snd_pcm_lib_preallocate_pages_for_all(pcm,
+						      SNDRV_DMA_TYPE_DEV,
+						      afe->dev,
+						      size, size);
 	}
 
 	dev_info(afe->dev, "%s(), dai_link_name : %s, memif_id : %d, size : %zu, ret : %d\n",
