@@ -1170,6 +1170,7 @@ int nvt_ts_fw_update_from_external(struct nvt_ts_data *ts, const char *file_path
 	input_info(true, &ts->client->dev, "%s: fw: project id %02X, firmware version %02X\n",
 		__func__, fw_entry->data[FW_BIN_PROJECT_ID], fw_entry->data[FW_BIN_VER_OFFSET]);
 
+#if defined(SUPPORT_SIGNED_FW)
 	if (strncmp(file_path, TSP_SPU_FW_SIGNED, strlen(TSP_SPU_FW_SIGNED)) == 0) {
 		if (ts->fw_ver_ic[3] >= fw_entry->data[FW_BIN_VER_OFFSET]) {
 			input_info(true, &ts->client->dev, "%s: skip spu update\n", __func__);
@@ -1181,6 +1182,7 @@ int nvt_ts_fw_update_from_external(struct nvt_ts_data *ts, const char *file_path
 			goto out;
 		}
 	}
+#endif
 
 	// init nvt_ums_fw
 	if (ts->nvt_ums_fw == NULL) {
