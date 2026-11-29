@@ -1,0 +1,52 @@
+name: A13VE NT36672C panel Linux 6.18 object build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - bringup/linux-6.18-base
+    paths:
+      - 'porting/display/**'
+      - 'scripts/prepare_a13ve_display.sh'
+      - 'scripts/check_a13ve_display_port.py'
+      - '.github/workflows/a13ve-display-port-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  panel-object-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check panel and bias source integration
+        run: python3 scripts/check_a13ve_display_port.py
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex gcc-aarch64-linux-gnu libssl-dev libelf-dev
+      - name: Fetch pinned Linux 6.18
+        run: |
+          set -euo pipefail
+          rm -rf linux
+          git clone --filter=blob:none --no-checkout https://github.com/mt6768-mainline/linux.git linux
+          git -C linux fetch --depth=1 origin c75a6bdd2a48359f1f099e5dc26859a4e8a6613d
+          git -C linux checkout --detach FETCH_HEAD
+          test "$(git -C linux rev-parse HEAD)" = c75a6bdd2a48359f1f099e5dc26859a4e8a6613d
+      - name: Integrate A13VE NT36672C panel
+        run: bash scripts/prepare_a13ve_display.sh "$GITHUB_WORKSPACE/linux"
+      - name: Configure panel
+        working-directory: linux
+        run: |
+          set -euxo pipefail
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- mt6768_defconfig
+          scripts/config --enable I2C --enable REGULATOR --enable DRM --enable DRM_MIPI_DSI --enable BACKLIGHT_CLASS_DEVICE --enable DRM_PANEL_SAMSUNG_A13VE_NT36672C
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
+          grep -q '^CONFIG_DRM_PANEL_SAMSUNG_A13VE_NT36672C=y$' .config
+      - name: Compile panel driver
+        working-directory: linux
+        run: |
+          set -euxo pipefail
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
+          test -s drivers/gpu/drm/panel/panel-samsung-a13ve-nt36672c.o
