@@ -41,7 +41,7 @@ jobs:
         run: |
           set -euxo pipefail
           make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- mt6768_defconfig
-          scripts/config --enable INPUT --enable INPUT_TOUCHSCREEN --enable INPUT_MT --enable SPI --enable GPIOLIB --enable REGULATOR --enable FW_LOADER --enable PROC_FS --enable TOUCHSCREEN_NOVATEK_NT36523_SPI
+          scripts/config --enable OF_GPIO --enable INPUT --enable INPUT_TOUCHSCREEN --enable INPUT_MT --enable SPI --enable GPIOLIB --enable REGULATOR --enable FW_LOADER --enable PROC_FS --enable TOUCHSCREEN_NOVATEK_NT36523_SPI
           make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
           grep -q '^CONFIG_TOUCHSCREEN_NOVATEK_NT36523_SPI=y$' .config
       - name: Compile NT36523 objects
