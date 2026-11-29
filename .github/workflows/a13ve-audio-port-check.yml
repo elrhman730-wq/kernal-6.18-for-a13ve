@@ -7,6 +7,8 @@ on:
       - bringup/linux-6.18-base
     paths:
       - 'ports/linux-6.18/sound/soc/codecs/aw882308.c'
+      - 'ports/linux-6.18/vendor/mtk-audio/**'
+      - 'docs/A13VE-MT6768-ASOC-LINUX-6.18-PORT.md'
       - 'scripts/prepare_a13ve_audio.sh'
       - 'scripts/check_a13ve_audio_port.py'
       - '.github/workflows/a13ve-audio-port-check.yml'
