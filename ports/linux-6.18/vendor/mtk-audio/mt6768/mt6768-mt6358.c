@@ -25,6 +25,9 @@
 #define EXT_SPK_AMP_W_NAME "Ext_Speaker_Amp"
 
 static const char *const mt6768_spk_type_str[] = {MTK_SPK_NOT_SMARTPA_STR,
+#ifdef CONFIG_SND_SOC_AW882308
+						  MTK_SPK_AWINIC_AW882308_STR,
+#endif
 #if defined(CONFIG_SND_SOC_AW8896)
 						  MTK_SPK_AWINIC_AW8896_STR,
 #endif
