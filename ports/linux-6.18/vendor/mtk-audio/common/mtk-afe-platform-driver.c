@@ -130,7 +130,7 @@ int mtk_afe_pcm_ack(struct snd_pcm_substream *substream)
 	struct snd_soc_component *component =
 		snd_soc_rtdcom_lookup(rtd, AFE_PCM_NAME);
 	struct mtk_base_afe *afe = snd_soc_component_get_drvdata(component);
-	struct mtk_base_afe_memif *memif = &afe->memif[rtd->cpu_dai->id];
+	struct mtk_base_afe_memif *memif = &afe->memif[snd_soc_rtd_to_cpu(rtd, 0)->id];
 
 	if (!memif->ack_enable)
 		return 0;
@@ -256,11 +256,18 @@ int mtk_afe_pcm_component_copy(struct snd_soc_component *component,
 	struct snd_pcm_runtime *runtime = substream->runtime;
 	void *area;
 
-	if (!runtime->dma_area || pos > runtime->dma_bytes ||
-	    bytes > runtime->dma_bytes - pos)
+	if (!runtime->dma_area || !runtime->channels ||
+	    channel < 0 || channel >= runtime->channels)
 		return -EINVAL;
 
-	area = runtime->dma_area + pos;
+	/* ASoC passes a per-channel offset for non-interleaved DMA buffers. */
+	if (runtime->dma_bytes % runtime->channels)
+		return -EINVAL;
+	if (pos > runtime->dma_bytes / runtime->channels ||
+	    bytes > runtime->dma_bytes / runtime->channels - pos)
+		return -EINVAL;
+
+	area = get_dma_ptr(runtime, channel, pos);
 	if (substream->stream == SNDRV_PCM_STREAM_PLAYBACK)
 		return copy_from_iter(area, bytes, iter) == bytes ? 0 : -EFAULT;
 
@@ -277,7 +284,7 @@ int mtk_afe_pcm_new(struct snd_soc_pcm_runtime *rtd)
 	struct mtk_base_afe *afe = snd_soc_component_get_drvdata(component);
 	int ret = 0;
 
-	if (rtd->cpu_dai->id < afe->memif_size) { /* DL and UL memif pcm */
+	if (snd_soc_rtd_to_cpu(rtd, 0)->id < afe->memif_size) { /* DL and UL memif pcm */
 		size = afe->mtk_afe_hardware->buffer_bytes_max;
 		ret = snd_pcm_lib_preallocate_pages_for_all(pcm,
 							    SNDRV_DMA_TYPE_DEV,
@@ -288,7 +295,7 @@ int mtk_afe_pcm_new(struct snd_soc_pcm_runtime *rtd)
 	dev_info(afe->dev, "%s(), dai_link_name : %s, memif_id : %d, size : %zu, ret : %d\n",
 		 __func__,
 		 rtd->dai_link->name,
-		 rtd->cpu_dai->id,
+		 snd_soc_rtd_to_cpu(rtd, 0)->id,
 		 size, ret);
 	return ret;
 }
