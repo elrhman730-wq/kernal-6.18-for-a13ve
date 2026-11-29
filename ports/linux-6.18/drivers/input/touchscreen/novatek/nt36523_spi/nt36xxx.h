@@ -19,13 +19,14 @@
 #define		_LINUX_NVT_TOUCH_H
 
 #include <linux/delay.h>
+#include <linux/device.h>
 #include <linux/input.h>
 #include <linux/of.h>
 #include <linux/spi/spi.h>
 #include <linux/uaccess.h>
 #include <linux/regulator/consumer.h>
 #include <linux/delay.h>
-#include "../../../sec_input/sec_input.h"
+/* Samsung sec_input is replaced by small upstream logging helpers below. */
 #include "nt36xxx_mem_map.h"
 #if IS_ENABLED(CONFIG_INPUT_SEC_SECURE_TOUCH)
 #include "../../../sec_input/sec_secure_touch.h"
@@ -35,15 +36,6 @@
 
 #define SECURE_TOUCH_ENABLE	1
 #define SECURE_TOUCH_DISABLE	0
-#endif
-
-#if IS_ENABLED(CONFIG_MTK_SPI)
-/* Please copy mt_spi.h file under mtk spi driver folder */
-#include "mt_spi.h"
-#endif
-
-#if IS_ENABLED(CONFIG_SPI_MT65XX)
-#include <linux/platform_data/spi-mt65xx.h>
 #endif
 
 #if IS_ENABLED(CONFIG_SAMSUNG_TUI)
@@ -65,6 +57,12 @@
 extern void stui_tsp_init(int (*stui_tsp_enter)(void), int (*stui_tsp_exit)(void), int (*stui_tsp_type)(void));
 
 #define NVT_DEBUG 1
+
+#define input_info(_enabled, _dev, _fmt, ...) dev_info((_dev), _fmt, ##__VA_ARGS__)
+#define input_err(_enabled, _dev, _fmt, ...) dev_err((_dev), _fmt, ##__VA_ARGS__)
+#define input_warn(_enabled, _dev, _fmt, ...) dev_warn((_dev), _fmt, ##__VA_ARGS__)
+#define input_dbg(_enabled, _dev, _fmt, ...) dev_dbg((_dev), _fmt, ##__VA_ARGS__)
+#define sec_delay(_ms) msleep(_ms)
 
 //---GPIO number---
 #define NVTTOUCH_RST_PIN 980
@@ -312,13 +310,7 @@ struct nvt_ts_data {
 	volatile bool shutdown_called;
 	u16 sec_function;
 	int lowpower_mode;
-#if IS_ENABLED(CONFIG_MTK_SPI)
-	struct mt_chip_conf spi_ctrl;
-#endif
-#if IS_ENABLED(CONFIG_SPI_MT65XX)
-    struct mtk_chip_config spi_ctrl;
-#endif
-	struct sec_cmd_data sec;
+	/* Samsung sec_cmd state is intentionally omitted from the upstream port. */
 	unsigned int ear_detect_mode;
 	bool ed_reset_flag;
 	long prox_power_off;
