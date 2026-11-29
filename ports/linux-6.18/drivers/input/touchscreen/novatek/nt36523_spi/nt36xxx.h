@@ -19,6 +19,7 @@
 #define		_LINUX_NVT_TOUCH_H
 
 #include <linux/delay.h>
+#include <linux/errno.h>
 #include <linux/version.h>
 #include <linux/of_gpio.h>
 #include <linux/device.h>
