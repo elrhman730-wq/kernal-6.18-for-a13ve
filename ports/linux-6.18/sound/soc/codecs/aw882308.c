@@ -439,6 +439,8 @@ MODULE_DEVICE_TABLE(i2c, aw882308_id);
 
 static const struct of_device_id aw882308_of_match[] = {
 	{ .compatible = "awinic,aw882308" },
+	/* Legacy A13VE 4.19 DTS labels this exact node mediatek,speaker_amp. */
+	{ .compatible = "mediatek,speaker_amp" },
 	{ }
 };
 MODULE_DEVICE_TABLE(of, aw882308_of_match);
