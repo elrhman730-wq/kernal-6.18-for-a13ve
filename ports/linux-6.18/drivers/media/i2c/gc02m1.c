@@ -2,10 +2,8 @@
 /*
  * GalaxyCore GC02M1 image sensor driver
  *
- * One fixed mode: 1600x1200 RAW10, about 30 fps, one D-PHY lane at
- * 672 Mbps from a 19.2 MHz MCLK. The initialisation table is the vendor
- * sequence of a production camera module (Xiaomi Redmi Note 12 Turbo
- * macro camera).
+ * A13VE GC02M1 macro module: 1600x1200 RAW10 at 30 fps, one D-PHY lane,
+ * 676 Mbps and 26 MHz MCLK. Register tables and rails follow the A13VE 4.19 setfile.
  */
 #include <linux/clk.h>
 #include <linux/delay.h>
@@ -50,7 +48,6 @@
  * transfer; the CCI is reinitialised when it runtime-resumes, which it
  * does after 1 s without traffic.
  */
-#define GC02M1_MIN_OFF_MS		1200
 
 #define GC02M1_WIDTH			1600
 #define GC02M1_HEIGHT			1200
@@ -66,6 +63,7 @@
 /* In power-up order; powered down in reverse. */
 static const char * const gc02m1_supply_names[] = {
 	"dovdd",	/* Digital I/O (1.8 V) */
+	"dvdd",		/* Digital core (1.8 V) */
 	"avdd",		/* Analogue (2.8 V) */
 };
 
@@ -340,7 +338,6 @@ struct gc02m1 {
 	struct v4l2_ctrl *exposure;
 	struct v4l2_ctrl *vblank;
 
-	ktime_t power_off_time;
 };
 
 static inline struct gc02m1 *to_gc02m1(struct v4l2_subdev *sd)
@@ -660,15 +657,10 @@ static int gc02m1_power_on(struct device *dev)
 	struct v4l2_subdev *sd = dev_get_drvdata(dev);
 	struct gc02m1 *gc02m1 = to_gc02m1(sd);
 	unsigned int i;
-	s64 off;
 	int ret;
 
-	off = ktime_ms_delta(ktime_get(), gc02m1->power_off_time);
-	if (gc02m1->power_off_time && off >= 0 && off < GC02M1_MIN_OFF_MS)
-		msleep(GC02M1_MIN_OFF_MS - off);
-
+	/* A13VE sequence: reset, DOVDD, DVDD, AVDD, MCLK, reset release. */
 	gpiod_set_value_cansleep(gc02m1->reset_gpio, 1);
-
 	for (i = 0; i < ARRAY_SIZE(gc02m1->supplies); i++) {
 		ret = regulator_enable(gc02m1->supplies[i].consumer);
 		if (ret) {
@@ -680,24 +672,19 @@ static int gc02m1_power_on(struct device *dev)
 	}
 	usleep_range(3000, 3500);
 
-	gpiod_set_value_cansleep(gc02m1->reset_gpio, 0);
-	usleep_range(1000, 1500);
-
 	ret = clk_prepare_enable(gc02m1->mclk);
 	if (ret) {
 		dev_err(dev, "failed to enable clock: %d\n", ret);
-		goto err_reset;
+		goto err_supplies;
 	}
-	usleep_range(6000, 7000);
 
+	gpiod_set_value_cansleep(gc02m1->reset_gpio, 0);
+	usleep_range(6000, 7000);
 	return 0;
 
-err_reset:
-	gpiod_set_value_cansleep(gc02m1->reset_gpio, 1);
 err_supplies:
 	while (i--)
 		regulator_disable(gc02m1->supplies[i].consumer);
-	gc02m1->power_off_time = ktime_get();
 	return ret;
 }
 
@@ -707,15 +694,13 @@ static int gc02m1_power_off(struct device *dev)
 	struct gc02m1 *gc02m1 = to_gc02m1(sd);
 	unsigned int i;
 
+	gpiod_set_value_cansleep(gc02m1->reset_gpio, 1);
+	usleep_range(1000, 1500);
 	clk_disable_unprepare(gc02m1->mclk);
 	usleep_range(5000, 5500);
 
-	gpiod_set_value_cansleep(gc02m1->reset_gpio, 1);
-	usleep_range(1000, 1500);
-
 	for (i = ARRAY_SIZE(gc02m1->supplies); i--;)
 		regulator_disable(gc02m1->supplies[i].consumer);
-	gc02m1->power_off_time = ktime_get();
 
 	return 0;
 }
