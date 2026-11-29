@@ -123,7 +123,7 @@ static int sm5714_charger_probe(struct platform_device *pdev)
 				     "SM5714 parent data is unavailable\n");
 
 	psy_cfg.drv_data = chg;
-	psy_cfg.of_node = pdev->dev.of_node;
+	psy_cfg.fwnode = dev_fwnode(&pdev->dev);
 	chg->psy = devm_power_supply_register(&pdev->dev,
 					      &sm5714_charger_desc, &psy_cfg);
 	if (IS_ERR(chg->psy))
