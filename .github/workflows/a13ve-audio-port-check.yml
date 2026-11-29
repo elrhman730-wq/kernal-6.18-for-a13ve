@@ -1,0 +1,53 @@
+name: A13VE AW88230 Linux 6.18 codec object build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - bringup/linux-6.18-base
+    paths:
+      - 'ports/linux-6.18/sound/soc/codecs/aw882308.c'
+      - 'scripts/prepare_a13ve_audio.sh'
+      - 'scripts/check_a13ve_audio_port.py'
+      - '.github/workflows/a13ve-audio-port-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  aw88230-object-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check AW88230 source integration
+        run: python3 scripts/check_a13ve_audio_port.py
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex gcc-aarch64-linux-gnu libssl-dev libelf-dev
+      - name: Fetch pinned Linux 6.18
+        run: |
+          set -euo pipefail
+          mkdir linux
+          git -C linux init
+          git -C linux remote add origin https://github.com/mt6768-mainline/linux.git
+          git -C linux -c http.version=HTTP/1.1 fetch --no-tags --depth=1 origin c75a6bdd2a48359f1f099e5dc26859a4e8a6613d
+          git -C linux checkout --detach FETCH_HEAD
+          test "$(git -C linux rev-parse HEAD)" = c75a6bdd2a48359f1f099e5dc26859a4e8a6613d
+      - name: Integrate AW88230 ASoC codec
+        run: bash scripts/prepare_a13ve_audio.sh "$GITHUB_WORKSPACE/linux"
+      - name: Configure codec
+        working-directory: linux
+        run: |
+          set -euxo pipefail
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- mt6768_defconfig
+          scripts/config --enable I2C --enable SND --enable SND_SOC --enable SND_SOC_AW882308
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
+          grep -q '^CONFIG_SND_SOC_AW882308=y$' .config
+      - name: Compile AW88230 codec
+        working-directory: linux
+        run: |
+          set -euxo pipefail
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- sound/soc/codecs/snd-soc-aw882308.o
+          test -s sound/soc/codecs/snd-soc-aw882308.o
