@@ -94,28 +94,7 @@ const uint16_t gesture_key_array[] = {
 #define GESTURE_SLIDE_RIGHT     24
 #endif
 
-#if IS_ENABLED(CONFIG_MTK_SPI)
-const struct mt_chip_conf spi_ctrdata = {
-	.setuptime = 25,
-	.holdtime = 25,
-	.high_time = 5,	/* 10MHz (SPI_SPEED=100M / (high_time+low_time(10ns)))*/
-	.low_time = 5,
-	.cs_idletime = 2,
-	.ulthgh_thrsh = 0,
-	.cpol = 0,
-	.cpha = 0,
-	.rx_mlsb = 1,
-	.tx_mlsb = 1,
-	.tx_endian = 0,
-	.rx_endian = 0,
-	.com_mod = DMA_TRANSFER,
-	.pause = 0,
-	.finish_intr = 1,
-	.deassert = 0,
-	.ulthigh = 0,
-	.tckdly = 0,
-};
-#endif
+
 
 #if IS_ENABLED(CONFIG_SPI_MT65XX)
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0))
@@ -1397,15 +1376,9 @@ static int nvt_parse_dt(struct device *dev)
 	if (!np)
 		return -ENODEV;
 
-	lcdtype = sec_input_get_lcd_id(dev);
-	if (lcdtype < 0) {
-		input_err(true, dev, "lcd is not attached\n");
-		return -ENODEV;
-	}
+		fw_name_cnt = of_property_count_strings(np, "novatek,fw_name");
 
-	fw_name_cnt = of_property_count_strings(np, "novatek,fw_name");
-
-	if (fw_name_cnt == 0) {
+	if (fw_name_cnt <= 0) {
 		input_err(true, dev, "%s: no fw_name in DT\n", __func__);
 		return -EINVAL;
 
@@ -1415,12 +1388,8 @@ static int nvt_parse_dt(struct device *dev)
 			input_err(true, dev, "%s: failed to read novatek,lcdtype\n", __func__);
 
 		} else {
-			input_info(true, dev, "%s: fw_name_cnt(1), ap lcdtype=0x%06X & dt lcdtype=0x%06X\n",
-								__func__, lcdtype, dt_lcdtype);
-			if (lcdtype != dt_lcdtype) {
-				input_err(true, dev, "%s: panel mismatched, unload driver\n", __func__);
-				return -EINVAL;
-			}
+			lcdtype = dt_lcdtype;
+			input_info(true, dev, "%s: using DT panel type 0x%06X\n", __func__, lcdtype);
 		}
 	} else {
 
@@ -1459,9 +1428,12 @@ static int nvt_parse_dt(struct device *dev)
 			input_err(true, dev, "%s: abnormal lcdtype & fw name count, fw_sel_idx(%d)\n", __func__, fw_sel_idx);
 			return -EINVAL;
 		}
-		of_property_read_u32_index(np, "novatek,lcdtype", fw_sel_idx, &dt_lcdtype);
-		input_info(true, dev, "%s: lcd id(%d), ap lcdtype=0x%06X & dt lcdtype=0x%06X\n",
-						__func__, fw_sel_idx, lcdtype, dt_lcdtype);
+		ret = of_property_read_u32_index(np, "novatek,lcdtype", fw_sel_idx, &dt_lcdtype);
+		if (ret)
+			return ret;
+		lcdtype = dt_lcdtype;
+		input_info(true, dev, "%s: selected DT panel id(%d), type=0x%06X\n",
+				   __func__, fw_sel_idx, lcdtype);
 	}
 
 	if (of_property_read_u32_index(np, "novatek,resume_lp_delay", fw_sel_idx, &platdata->resume_lp_delay)) {
@@ -1877,7 +1849,7 @@ static void nvt_read_info_work(struct work_struct *work)
 #endif
 
 #if !IS_ENABLED(CONFIG_SEC_FACTORY)
-	read_tsp_info_onboot(&ts->sec);
+	/* Samsung sec_input boot-time command reporting is not part of this port. */
 #endif
 
 	cancel_delayed_work(&ts->work_print_info);
@@ -3042,17 +3014,9 @@ static int32_t nvt_ts_probe(struct spi_device *client)
 		goto err_spi_setup;
 	}
 
-#if IS_ENABLED(CONFIG_MTK_SPI)
-    /* old usage of MTK spi API */
-    memcpy(&ts->spi_ctrl, &spi_ctrdata, sizeof(struct mt_chip_conf));
-    ts->client->controller_data = (void *)&ts->spi_ctrl;
-#endif
 
-#if IS_ENABLED(CONFIG_SPI_MT65XX)
-    /* new usage of MTK spi API */
-    memcpy(&ts->spi_ctrl, &spi_ctrdata, sizeof(struct mtk_chip_config));
-    ts->client->controller_data = (void *)&ts->spi_ctrl;
-#endif
+
+
 
 	input_info(true, &client->dev,"mode=%d, max_speed_hz=%d\n", ts->client->mode, ts->client->max_speed_hz);
 
