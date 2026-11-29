@@ -16,9 +16,9 @@ checks = {
     "gen4m selects MT6768 IP set": "WLAN_CHIP_ID=$(MTK_PLATFORM_ID)" in m and "WLAN_IP_SET_1_SERIES" in m,
     "MT6768 FM platform maps to MT6631": "FM_6631_CHIPS" in m and "6768" in m and "FM_CHIP := mt6631" in m,
     "Bluetooth platform uses connac1x": "BT_PLATFORM=connac1x" in m,
-    "WMT source has MT6768/MT6631 platform path": "6768" in wmt and "6631" in wmt,
+    "WMT source retains combo power-control path": "wmt_core_ctrl" in wmt and "WMT_CTRL_SOC_PALDO_CTRL" in wmt,
     "MT6768 platform header retained": "MT6768" in mt or "mt6768" in mt,
-    "MT6768 WLAN platform implementation retained": "mt6768" in plat.lower(),
+    "MT6768 WLAN platform power/EMI hooks retained": "kalGetFwFlavorByPlat" in plat and "emi_mpu_set_protection" in plat,
     "GNSS platform source staged": (base / "gnss/gps_dl_linux_plat_drv.c").is_file(),
     "Bluetooth WMT source staged": (base / "bluetooth/stp_chrdev_bt.c").is_file(),
 }
