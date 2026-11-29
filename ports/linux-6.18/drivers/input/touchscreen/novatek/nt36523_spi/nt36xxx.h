@@ -19,6 +19,8 @@
 #define		_LINUX_NVT_TOUCH_H
 
 #include <linux/delay.h>
+#include <linux/version.h>
+#include <linux/of_gpio.h>
 #include <linux/device.h>
 #include <linux/mutex.h>
 #include <linux/notifier.h>
@@ -67,6 +69,23 @@ extern void stui_tsp_init(int (*stui_tsp_enter)(void), int (*stui_tsp_exit)(void
 #define input_warn(_enabled, _dev, _fmt, ...) dev_warn((_dev), _fmt, ##__VA_ARGS__)
 #define input_dbg(_enabled, _dev, _fmt, ...) dev_dbg((_dev), _fmt, ##__VA_ARGS__)
 #define sec_delay(_ms) msleep(_ms)
+/* Map Samsung-only input events to standard Linux events. */
+#ifndef KEY_BLACK_UI_GESTURE
+#define KEY_BLACK_UI_GESTURE KEY_WAKEUP
+#endif
+#ifndef KEY_INT_CANCEL
+#define KEY_INT_CANCEL KEY_CANCEL
+#endif
+#ifndef ABS_MT_CUSTOM
+#define ABS_MT_CUSTOM ABS_DISTANCE
+#endif
+#ifndef SEC_ERROR
+#define SEC_ERROR (-EIO)
+#endif
+#ifndef SPONGE_EVENT_TYPE_SPAY
+#define SPONGE_EVENT_TYPE_SPAY 0
+#endif
+
 
 //---GPIO number---
 #define NVTTOUCH_RST_PIN 980
