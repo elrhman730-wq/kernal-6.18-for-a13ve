@@ -5,9 +5,9 @@ The 4.19 source is not a generic MediaTek Wi-Fi/BT/GNSS stack. Its platform conf
 ## Confirmed 4.19 source facts
 
 - Platform selection: `MTK_COMBO_CHIP_CONSYS_6768` in the vendor connectivity Kconfig.
-- WLAN implementation: `wlan/core/gen4m`, with an MT6768 platform layer.
+- WLAN implementation: `wlan/core/gen4m`, with an MT6768 platform layer. The vendor Makefile sets the gen4m host interface to `axi`, derives `WLAN_CHIP_ID=6768`, and selects IP set 1; this is not a generic SDIO MT76 device.
 - Bluetooth and GPS use the common WMT/STP initialisation path; they are not interchangeable with an arbitrary UART HCI or standalone GNSS receiver driver.
-- The WMT source comments identify the generation-3 MT6631 combo path; the FM initialisation maps the MT6768 platform to its MT6631 family path.
+- The vendor Makefile maps FM platform ID 6768 to the MT6631 family, and selects the `connac1x` Bluetooth platform.
 - The vendor GPS stack includes conninfra, DMA, reserved-memory, power-control, interrupt and subsystem-reset layers. It is not a simple UART NMEA receiver.
 - Required platform details include conninfra registers, clocks, reset sequencing, EMI/reserved-memory layout, DMA/IOMMU, interrupt routing, firmware and WMT transport.
 
