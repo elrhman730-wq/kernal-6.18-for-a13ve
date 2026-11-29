@@ -1,0 +1,65 @@
+name: A13VE MT6768 ASoC and AW882308 Linux 6.18 build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - bringup/linux-6.18-base
+    paths:
+      - 'ports/linux-6.18/vendor/mtk-audio/**'
+      - 'ports/linux-6.18/sound/soc/mediatek/mt6768/**'
+      - 'ports/linux-6.18/sound/soc/codecs/aw882308.c'
+      - 'scripts/prepare_a13ve_audio.sh'
+      - 'scripts/prepare_a13ve_audio_platform.sh'
+      - 'scripts/check_a13ve_audio_port.py'
+      - '.github/workflows/a13ve-asoc-platform-port-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  asoc-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check A13VE ASoC and AW882308 source map
+        run: python3 scripts/check_a13ve_audio_port.py
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex gcc-aarch64-linux-gnu libssl-dev libelf-dev
+      - name: Fetch pinned Linux 6.18
+        run: |
+          set -euo pipefail
+          rm -rf linux
+          mkdir linux
+          git -C linux init
+          git -C linux remote add origin https://github.com/mt6768-mainline/linux.git
+          git -C linux -c http.version=HTTP/1.1 fetch --no-tags --depth=1 origin c75a6bdd2a48359f1f099e5dc26859a4e8a6613d
+          git -C linux checkout --detach FETCH_HEAD
+          test "$(git -C linux rev-parse HEAD)" = c75a6bdd2a48359f1f099e5dc26859a4e8a6613d
+      - name: Integrate AW882308 codec
+        run: bash scripts/prepare_a13ve_audio.sh "$GITHUB_WORKSPACE/linux"
+      - name: Integrate MT6768 AFE and MT6358 machine driver
+        run: bash scripts/prepare_a13ve_audio_platform.sh "$GITHUB_WORKSPACE/linux"
+      - name: Configure MT6768 ASoC
+        working-directory: linux
+        run: |
+          set -euxo pipefail
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- mt6768_defconfig
+          scripts/config --enable I2C --enable REGMAP_I2C --enable REGMAP_MMIO
+          scripts/config --enable MFD_MT6397 --enable SND_SOC --enable SND_SOC_MEDIATEK --enable SND_SOC_MT6358
+          scripts/config --enable SND_SOC_AW882308 --enable SND_SOC_MT6768 --enable SND_SOC_MT6768_MT6358
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
+          grep -q '^CONFIG_SND_SOC_AW882308=y$' .config
+          grep -q '^CONFIG_SND_SOC_MT6768=y$' .config
+          grep -q '^CONFIG_SND_SOC_MT6768_MT6358=y$' .config
+      - name: Compile MT6768 AFE, machine and AW882308 objects
+        working-directory: linux
+        run: |
+          set -euxo pipefail
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- sound/soc/mediatek/mt6768/
+          test -s sound/soc/mediatek/mt6768/snd-soc-mt6768-afe.o
+          test -s sound/soc/mediatek/mt6768/mt6768-mt6358.o
+          test -s sound/soc/codecs/aw882308.o
