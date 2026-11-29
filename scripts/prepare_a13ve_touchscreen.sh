@@ -22,8 +22,10 @@ kdata, mdata = kp.read_text(), mp.read_text()
 source = f'source "{d}/Kconfig"'
 entry = f'obj-$(CONFIG_TOUCHSCREEN_NOVATEK_NT36523_SPI) += novatek/nt36523_spi/'
 if source not in kdata:
-    marker = "endif # INPUT"
+    marker = "\nendif"
     pos = kdata.rfind(marker)
+    if pos >= 0:
+        pos += 1
     if pos < 0:
         raise SystemExit("touchscreen Kconfig insertion marker missing")
     kp.write_text(kdata[:pos] + source + "\n" + kdata[pos:])
