@@ -51,4 +51,5 @@ jobs:
         run: |
           set -euxo pipefail
           make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- sound/soc/codecs/aw882308.o
-          test -s sound/soc/codecs/snd-soc-aw882308.o
+          grep -q 'obj-$(CONFIG_SND_SOC_AW882308) += aw882308.o' sound/soc/codecs/Makefile
+          test -s sound/soc/codecs/aw882308.o
