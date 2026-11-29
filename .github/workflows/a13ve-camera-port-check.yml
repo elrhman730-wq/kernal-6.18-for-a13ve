@@ -1,0 +1,56 @@
+name: A13VE S5KJN1 and GC02M1 Linux 6.18 V4L2 object build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - bringup/linux-6.18-base
+    paths:
+      - 'ports/linux-6.18/drivers/media/i2c/s5kjn1.c'
+      - 'ports/linux-6.18/drivers/media/i2c/gc02m1.c'
+      - 'ports/linux-6.18/vendor/mtk-camera/sensors/**'
+      - 'scripts/prepare_a13ve_camera.sh'
+      - 'scripts/check_a13ve_camera_port.py'
+      - '.github/workflows/a13ve-camera-port-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  camera-object-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check camera V4L2 source candidates
+        run: python3 scripts/check_a13ve_camera_port.py
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex gcc-aarch64-linux-gnu libssl-dev libelf-dev
+      - name: Fetch pinned Linux 6.18
+        run: |
+          set -euo pipefail
+          rm -rf linux
+          git clone --filter=blob:none --no-checkout https://github.com/mt6768-mainline/linux.git linux
+          git -C linux fetch --depth=1 origin c75a6bdd2a48359f1f099e5dc26859a4e8a6613d
+          git -C linux checkout --detach FETCH_HEAD
+          test "$(git -C linux rev-parse HEAD)" = c75a6bdd2a48359f1f099e5dc26859a4e8a6613d
+      - name: Integrate S5KJN1 and GC02M1 V4L2 drivers
+        run: bash scripts/prepare_a13ve_camera.sh "$GITHUB_WORKSPACE/linux"
+      - name: Configure media sensor drivers
+        working-directory: linux
+        run: |
+          set -euxo pipefail
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- mt6768_defconfig
+          scripts/config --enable I2C --enable GPIOLIB --enable MEDIA_SUPPORT --enable VIDEO_DEV --enable VIDEO_S5KJN1 --enable VIDEO_GC02M1
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
+          grep -q '^CONFIG_VIDEO_S5KJN1=y$' .config
+          grep -q '^CONFIG_VIDEO_GC02M1=y$' .config
+      - name: Compile camera sensor drivers
+        working-directory: linux
+        run: |
+          set -euxo pipefail
+          make -j2 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- drivers/media/i2c/s5kjn1.o drivers/media/i2c/gc02m1.o
+          test -s drivers/media/i2c/s5kjn1.o
+          test -s drivers/media/i2c/gc02m1.o
