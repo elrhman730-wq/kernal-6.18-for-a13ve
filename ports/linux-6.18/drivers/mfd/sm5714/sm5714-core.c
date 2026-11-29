@@ -3,9 +3,8 @@
  * Silicon Mitus SM5714 multifunction charger core.
  *
  * The charger, MUIC and fuel-gauge register banks live at separate I2C
- * addresses.  This driver owns the charger and MUIC clients; the fuel-gauge
- * bank remains masked until its MFD child is migrated from the standalone
- * I2C model.
+ * addresses. This parent owns all three regmaps and exposes charger and
+ * fuel-gauge platform children through the MFD core.
  */
 #include <linux/bitops.h>
 #include <linux/gpio/consumer.h>
