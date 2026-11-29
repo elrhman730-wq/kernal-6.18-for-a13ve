@@ -57,13 +57,24 @@
 
 #define MTK_SPK_NAME "Speaker Codec"
 #define MTK_SPK_REF_NAME "Speaker Codec Ref"
+#ifdef CONFIG_SND_SOC_AW882308
+static unsigned int mtk_spk_type = MTK_SPK_AWINIC_AW882308;
+#else
 static unsigned int mtk_spk_type;
+#endif
 static int mtk_spk_i2s_out, mtk_spk_i2s_in;
 static struct mtk_spk_i2c_ctrl mtk_spk_list[MTK_SPK_TYPE_NUM] = {
 	[MTK_SPK_NOT_SMARTPA] = {
 		.codec_dai_name = "snd-soc-dummy-dai",
 		.codec_name = "snd-soc-dummy",
 	},
+#ifdef CONFIG_SND_SOC_AW882308
+	/* Codec binds through its sound-dai phandle; this helper must not claim I2C. */
+	[MTK_SPK_AWINIC_AW882308] = {
+		.codec_dai_name = NULL,
+		.codec_name = NULL,
+	},
+#endif
 #if defined(CONFIG_SND_SOC_AW8896)
 	[MTK_SPK_AWINIC_AW8896] = {
 		.i2c_probe = aw8896_i2c_probe,
@@ -537,7 +548,10 @@ static const struct i2c_device_id mtk_spk_i2c_id[] = {
 #if defined(CONFIG_SND_SMARTPA_AW882XX)
 	{ "aw882xx_smartpa", 0},
 #endif
+
+#ifndef CONFIG_SND_SOC_AW882308
 	{ "speaker_amp", 0},
+#endif
 #ifdef CONFIG_SND_SOC_CS35L41
 	{"cs35l41", 0},
 #endif
@@ -560,7 +574,10 @@ static const struct of_device_id mtk_spk_match_table[] = {
 #if defined(CONFIG_SND_SMARTPA_AW882XX)
 	{.compatible = "awinic,aw882xx_smartpa" },
 #endif
+
+#ifndef CONFIG_SND_SOC_AW882308
 	{.compatible = "mediatek,speaker_amp",},
+#endif
 #ifdef CONFIG_SND_SOC_CS35L41
 	{.compatible = "cirrus,cs35l41"},
 #endif
