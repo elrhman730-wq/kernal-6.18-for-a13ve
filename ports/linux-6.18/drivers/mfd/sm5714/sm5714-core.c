@@ -296,9 +296,7 @@ static int sm5714_probe(struct i2c_client *client)
 	unsigned int i;
 	int irq, ret;
 
-	if (!i2c_check_functionality(client->adapter, I2C_FUNC_SMBUS_BYTE_DATA |
-				     I2C_FUNC_SMBUS_I2C_BLOCK | I2C_FUNC_SMBUS_READ_WORD_DATA |
-				     I2C_FUNC_SMBUS_WRITE_WORD_DATA))
+	if (!i2c_check_functionality(client->adapter, I2C_FUNC_I2C))
 		return dev_err_probe(dev, -EOPNOTSUPP, "required SMBus operations unavailable\n");
 
 	sm = devm_kzalloc(dev, sizeof(*sm), GFP_KERNEL);
